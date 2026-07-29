@@ -32,7 +32,6 @@ instance {K L : Type*} [CommRing K] [CommRing L]
     [ValuativeRel K] [ValuativeRel L] [Algebra K L] [ValuativeExtension K L] :
     (valuation K).HasExtension (valuation L) where
   val_isEquiv_comap :=
-    haveI := ValuativeExtension.compatible_comap K (valuation L)
     ValuativeRel.isEquiv (valuation K) ((valuation L).comap (algebraMap K L))
 
 open ValuativeRel in
