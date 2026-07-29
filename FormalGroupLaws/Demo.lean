@@ -4,12 +4,9 @@ public import FormalGroupLaws.AddInverse
 public import Mathlib.NumberTheory.LocalField.Basic
 public import Mathlib.RingTheory.Valuation.Extension
 
-variable {R σ : Type*} [CommRing R] {F : FormalGroup R} {x y z : F.Point σ}
+variable {R : Type*} [CommRing R]
 
 name_power_vars X, Y, Z over R
-
-example [F.IsComm] : x + y + z = y + (x + z) := by
-  abel
 
 open ValuativeRel in
 /-- For any commutative ring `K` carrying a valuative relation whose topology is valuative,

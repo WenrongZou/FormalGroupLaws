@@ -3,6 +3,7 @@ module
 public import FormalGroupLaws.Basic
 public import FormalGroupLaws.LubinTateTheory.ConstructiveLem
 public import FormalGroupLaws.AddInverse
+public import Mathlib.RingTheory.Valuation.Extension
 
 @[expose] public section
 
@@ -459,331 +460,144 @@ lemma PowerSeries.aeval_subst_of_hasSubst {g : PowerSeries 𝒪[K]}
       PowerSeries.aeval (hg.hasEval.map (PowerSeries.continuous_aeval hx)) φ := by
   simpa using MvPowerSeries.aeval_subst_of_hasSubst hg.const (PowerSeries.hasEval_iff.mp hx) φ
 
-set_option linter.unusedVariables false in
-def Point (f : 𝓕 π) := 𝓂[K]
+/-! ### `F(𝓂[L])` — points of the Lubin–Tate formal group over an extension `L / K`
 
-set_option linter.unusedVariables false in
-def Point' (f : 𝓕 π) (L : Type*) [Field L] [Algebra K L] [ValuativeRel L]
-  [ValuativeExtension K L] := 𝓂[L]
+For the Lubin–Tate formal group `F f` over `𝒪[K]` and an extension `L / K` of nonarchimedean
+local fields, the topologically nilpotent elements of `𝒪[L]` are exactly the maximal ideal
+`𝓂[L]`. The general `FormalGroup.Point` construction (specialised at `R = 𝒪[K]`, `S = 𝒪[L]`)
+therefore endows `𝓂[L]` with the additive group law `x + y = F(x, y)`; this is the group
+classically denoted `F(𝓂[L])`.
 
-omit [IsUniformAddGroup K] in
-lemma pointPair_apply_mem_maximalIdeal (x y : Point f) :
-    ∀ i, ![(x : 𝒪[K]), y] i ∈ 𝓂[K] :=
-  fun i => by fin_cases i <;> simp
+With the `HasExtension` instance below (which supplies `Algebra 𝒪[K] 𝒪[L]`), `𝒪[L]` satisfies
+all the typeclass assumptions of `FormalGroup.Point`, so `(formalGroup f).Point 𝒪[L]` inherits
+`Zero`, `Add` and `AddCommMonoid` (with `x + y = F(x, y)`) for free — no re-proving needed.
 
-instance : Add (Point f) where
-  add x y :=
-    ⟨(F f).toPowerSeries.aeval
-        (MvPowerSeries.hasEval_of_forall_mem_maximalIdeal (pointPair_apply_mem_maximalIdeal f x y)),
-      MvPowerSeries.aeval_mem_maximalIdeal_of_constantCoeff_eq_zero
-        (F f).zero_constantCoeff (pointPair_apply_mem_maximalIdeal f x y)⟩
+The `Gal(L / K)`-action, the `𝒪[K]`-scalar action, and the statement of **Theorem 2** are set up
+here as scaffolding (`sorry`), to be completed against the reference. -/
 
-lemma add_apply {x y : Point f} :
-    (x + y : Point f) = (F f).toPowerSeries.aeval
-      (MvPowerSeries.hasEval_of_forall_mem_maximalIdeal (pointPair_apply_mem_maximalIdeal f x y)) :=
-  rfl
+section Extension
 
-instance : Zero (Point f) where
-  zero := ⟨0, Submodule.zero_mem _⟩
+variable (L : Type*) [Field L] [Algebra K L] [ValuativeRel L] [UniformSpace L] [IsUniformAddGroup L]
+  [IsNonarchimedeanLocalField L] [ValuativeExtension K L]
 
-lemma point_add_zero (x : Point f) : x + 0 = x := by
+/-- A valuative extension `L / K` makes the canonical valuation on `L` an extension of the one on
+`K`: both `valuation K` and the comap of `valuation L` along `algebraMap K L` are equivalent.
+This is what equips `𝒪[L]` with its `𝒪[K]`-algebra structure, via
+`Valuation.HasExtension.instAlgebraInteger`. -/
+instance instHasExtensionValuation : (valuation K).HasExtension (valuation L) where
+  val_isEquiv_comap := ValuativeRel.isEquiv (valuation K) ((valuation L).comap (algebraMap K L))
+
+/-- `F(𝓂[L])`: the points of the Lubin–Tate formal group `F f` valued in the maximal ideal
+`𝓂[L]`, realised as the general `FormalGroup.Point` at `S = 𝒪[L]`. As a type it is the subtype
+of topologically nilpotent elements of `𝒪[L]`, which for a local field equals `𝓂[L]`. It inherits
+`Zero`, `Add` and `AddCommMonoid` (with `x + y = F(x, y)`) from `FormalGroup.Point`. -/
+abbrev Point := (formalGroup f).Point 𝒪[L]
+
+/-- Sanity checks: `F(𝓂[L])` is a commutative group under the formal group law, with negation
+`-x = ι_F(x)` — all inherited for free from `FormalGroup.Point` (the `AddCommGroup` instance in
+`FormalGroupLaws.AddInverse`). No re-proving needed. -/
+example (x y : Point f L) : x + y = y + x := _root_.add_comm x y
+example (x : Point f L) : -x + x = 0 := _root_.neg_add_cancel x
+
+/-- **Equation (13)**: the Lubin–Tate `𝒪[K]`-scalar action `a ·_f x = [a]_f(x)` on `F(𝓂[L])`,
+obtained by evaluating the endomorphism series `[a]_f = SMul f f a` (Theorem 1) at `x`, via the
+generic `FormalGroupHom.applyPoint`. -/
+def pointSMul (a : 𝒪[K]) (x : Point f L) : Point f L := (SMul f f a).applyPoint x
+
+/-- `one_smul` ← (11) `[1]_f = X`. -/
+lemma pointSMul_one (x : Point f L) : pointSMul f L 1 x = x := by
   apply Subtype.ext
-  have hx : PowerSeries.HasEval (x : 𝒪[K]) := PowerSeries.hasEval_of_mem_maximalIdeal x
-  have hb : HasEval (fun _ : Unit ↦ (x : 𝒪[K])) := PowerSeries.hasEval_iff.mp hx
-  symm
-  have hX : (MvPowerSeries.aeval hb) (PowerSeries.X : PowerSeries 𝒪[K]) = (x : 𝒪[K]) := by
-    change (PowerSeries.X : PowerSeries 𝒪[K]).aeval hx = (x : 𝒪[K])
-    rw [← Polynomial.coe_X (R := 𝒪[K]), PowerSeries.aeval_coe, Polynomial.aeval_X]
-  rw [← hX, ← Xzero_eq_X (F f), Xzero, MvPowerSeries.aeval_subst_of_hasSubst, add_apply]
-  congr
+  letI : UniformSpace 𝒪[K] := ⊥
+  show ((SMul f f 1).applyPoint x).val = x.val
+  rw [(SMul f f 1).applyPoint_val_eq_eval₂ x, SMul_one]
+  simp [PowerSeries.X, MvPowerSeries.eval₂_X]
+
+/-- `zero_smul` ← `SMul_zero` `[0]_f = 0`. -/
+lemma pointSMul_zero_scalar (x : Point f L) : pointSMul f L 0 x = 0 := by
+  apply Subtype.ext
+  letI : UniformSpace 𝒪[K] := ⊥
+  show ((SMul f f 0).applyPoint x).val = (0 : Point f L).val
+  rw [(SMul f f 0).applyPoint_val_eq_eval₂ x, SMul_zero, zero_apply, ← MvPolynomial.coe_zero,
+    MvPowerSeries.eval₂_coe, MvPolynomial.eval₂_zero]
+
+/-- `add_smul` ← (10) `[a+b]_f = F_f([a]_f, [b]_f)`. -/
+lemma pointSMul_add_scalar (a b : 𝒪[K]) (x : Point f L) :
+    pointSMul f L (a + b) x = pointSMul f L a x + pointSMul f L b x := by
+  apply Subtype.ext
+  letI : UniformSpace 𝒪[K] := ⊥
+  have hb : MvPowerSeries.HasEval (fun _ : Unit ↦ x.val) := (formalGroup f).hasEval_point_single x
+  have hA : MvPowerSeries.HasSubst
+      ![(SMul f f a).toPowerSeries, (SMul f f b).toPowerSeries] :=
+    MvPowerSeries.hasSubst_of_constantCoeff_zero (by intro i; fin_cases i <;> simp)
+  show ((SMul f f (a + b)).applyPoint x).val =
+    ((SMul f f a).applyPoint x + (SMul f f b).applyPoint x).val
+  rw [(SMul f f (a + b)).applyPoint_val_eq_eval₂ x, SMul_add, MvPowerSeries.eval₂_subst hA hb,
+    add_eq_eval₂, (SMul f f a).applyPoint_val_eq_eval₂ x, (SMul f f b).applyPoint_val_eq_eval₂ x]
+  congr 1
   funext i
-  fin_cases i <;> simp [hX]
-  · exact MvPowerSeries.HasSubst.X_zero
+  fin_cases i <;> simp
 
-lemma point_zero_add (x : Point f) : 0 + x = x := by
-  apply Subtype.ext
-  have hx : PowerSeries.HasEval (x : 𝒪[K]) := PowerSeries.hasEval_of_mem_maximalIdeal x
-  have hb : HasEval (fun _ : Unit ↦ (x : 𝒪[K])) := PowerSeries.hasEval_iff.mp hx
-  symm
-  have hX : (MvPowerSeries.aeval hb) (PowerSeries.X : PowerSeries 𝒪[K]) = x.val := by
-    change (PowerSeries.X : PowerSeries 𝒪[K]).aeval hx = (x : 𝒪[K])
-    rw [← Polynomial.coe_X (R := 𝒪[K]), PowerSeries.aeval_coe, Polynomial.aeval_X]
-  rw [← hX, ← zeroX_eq_X (F f), zeroX, MvPowerSeries.aeval_subst_of_hasSubst, add_apply]
-  congr
-  funext i
-  fin_cases i <;> simp [hX]
-  · exact MvPowerSeries.HasSubst.zero_X
+/-- **Equations (12)(13)**: `F(𝓂[L]) = M_f(L)` is an `𝒪[K]`-module, with addition `x + y =
+F_f(x, y)` (inherited from `FormalGroup.Point`, eqn (12)) and scalar action `a · x = [a]_f(x)`
+(eqn (13)). The module axioms are Theorem 1's identities: `one_smul` ← (11) `[1]_f = id`,
+`mul_smul` ← (9) `[a]∘[b] = [ab]`, `smul_add` ← (8), `add_smul` ← (10) `[a+b] = [a] +_F [b]`,
+`zero_smul` ← `SMul_zero`. -/
+noncomputable instance instModulePoint : Module 𝒪[K] (Point f L) where
+  smul := pointSMul f L
+  one_smul := pointSMul_one f L
+  mul_smul := sorry
+  smul_zero := sorry
+  smul_add := sorry
+  add_smul := pointSMul_add_scalar f L
+  zero_smul := pointSMul_zero_scalar f L
 
-instance : Neg (Point f) where
-  neg x := by
-    have : PowerSeries.HasEval (x : 𝒪[K]) := PowerSeries.hasEval_of_mem_maximalIdeal x
-    refine ⟨(F f).addInv_X.aeval this, ?_⟩
-    rw [PowerSeries.aeval]
-    exact MvPowerSeries.aeval_mem_maximalIdeal_of_constantCoeff_eq_zero rfl
-      fun _ ↦ Submodule.coe_mem x
+/-- The action of `σ ∈ Gal(L/K)` on `F(𝓂[L])` by the underlying Galois action on `𝒪[L]`
+(well-defined: `σ` preserves the valuation, so maps `𝓂[L] → 𝓂[L]`, and fixes the `𝒪[K]`-coefficients
+of `F_f` and of `[a]_f`, so it is an `𝒪[K]`-module automorphism). Scaffolding. -/
+def pointGaloisSMul (σ : L ≃ₐ[K] L) (x : Point f L) : Point f L := sorry
 
-lemma point_add_neg_cancel (x : Point f) : x + -x = 0 := by
-  apply Subtype.ext
-  have hx : PowerSeries.HasEval (x : 𝒪[K]) := PowerSeries.hasEval_of_mem_maximalIdeal x
-  have hb : HasEval (fun _ : Unit ↦ (x : 𝒪[K])) := PowerSeries.hasEval_iff.mp hx
-  have h := MvPowerSeries.aeval_subst_of_hasSubst (K := K)
-    (σ := Fin 2) (τ := Unit) (a := ![PowerSeries.X, (F f).addInv_X])
-    (MvPowerSeries.HasSubst.addInv_aux (F f)) hb (F f).toPowerSeries
-  rw [FormalGroup.subst_addInv_eq_zero (F f)] at h
-  have hX : (MvPowerSeries.aeval hb) (PowerSeries.X : PowerSeries 𝒪[K]) = (x : 𝒪[K]) := by
-    change (PowerSeries.X : PowerSeries 𝒪[K]).aeval hx = (x : 𝒪[K])
-    rw [← Polynomial.coe_X (R := 𝒪[K]), PowerSeries.aeval_coe, Polynomial.aeval_X]
-  have hInv : (MvPowerSeries.aeval hb) (F f).addInv_X = (-x : Point f) := by
-    rfl
-  convert h.symm using 1
-  · change (F f).toPowerSeries.aeval _ = (F f).toPowerSeries.aeval _
-    congr
-    ext i
-    fin_cases i <;> simp [hX, hInv]
-  · simp
+/-- `Λ_{f,m}`: the `π^m`-torsion `𝒪[K]`-submodule of `M_f(L)` (Lubin–Tate torsion of level `m`),
+i.e. `{x | [π^m]_f(x) = 0}`. -/
+def torsion (m : ℕ) : Submodule 𝒪[K] (Point f L) :=
+  LinearMap.ker (LinearMap.lsmul 𝒪[K] (Point f L) ((π : 𝒪[K]) ^ m))
 
-lemma point_add_comm (x y : Point f) : x + y = y + x := by
-  apply Subtype.ext
-  let a : Fin 2 → 𝒪[K] := ![(x : 𝒪[K]), y]
-  have ha_mem : ∀ i, a i ∈ 𝓂[K] := by
-    intro i
-    fin_cases i <;> simp [a]
-  have ha : HasEval a := MvPowerSeries.hasEval_of_forall_mem_maximalIdeal ha_mem
-  have h := MvPowerSeries.aeval_subst_of_hasSubst (K := K)
-    (σ := Fin 2) (τ := Fin 2) (a := ![X 1, X 0])
-    MvPowerSeries.HasSubst.X_X ha (F f).toPowerSeries
-  have hcomm : (F f).toPowerSeries =
-      MvPowerSeries.subst ![X 1, X 0] (F f).toPowerSeries :=
-    FormalGroup.IsComm.comm
-  rw [← hcomm] at h
-  have hX₀ : (MvPowerSeries.aeval ha) (X 0 : MvPowerSeries (Fin 2) 𝒪[K]) =
-      (x : 𝒪[K]) := by
-    rw [← MvPolynomial.coe_X, MvPowerSeries.aeval_coe, MvPolynomial.aeval_X]
-    rfl
-  have hX₁ : (MvPowerSeries.aeval ha) (X 1 : MvPowerSeries (Fin 2) 𝒪[K]) =
-      (y : 𝒪[K]) := by
-    rw [← MvPolynomial.coe_X, MvPowerSeries.aeval_coe, MvPolynomial.aeval_X]
-    rfl
-  convert h using 1
-  · change (F f).toPowerSeries.aeval _ = (F f).toPowerSeries.aeval _
-    congr
-    ext i
-    fin_cases i
-    · simpa using hX₁.symm
-    · simpa using hX₀.symm
+/-- `Λ_f = ⋃ₘ Λ_{f,m}`: all Lubin–Tate torsion points. -/
+def torsionAll : Submodule 𝒪[K] (Point f L) := ⨆ m, torsion f L m
 
-lemma point_add_assoc (x y z : Point f) : x + y + z = x + (y + z) := by
-  apply Subtype.ext
-  let a : Fin 3 → 𝒪[K] := ![(x : 𝒪[K]), y, z]
-  have ha_mem : ∀ i, a i ∈ 𝓂[K] := by
-    intro i
-    fin_cases i <;> simp [a]
-  have ha : HasEval a := MvPowerSeries.hasEval_of_forall_mem_maximalIdeal ha_mem
-  calc
-    _ = MvPowerSeries.aeval ha
-      ((F f).toPowerSeries.subst ![(F f).toPowerSeries.subst ![X 0 (R := 𝒪[K]), X 1], X 2]) := by
-      have hxy : MvPowerSeries.aeval ha
-          ((F f).toPowerSeries.subst ![X 0 (R := 𝒪[K]), X 1]) = (x + y : Point f) := by
-        rw [MvPowerSeries.aeval_subst_of_hasSubst HasSubst.X_X]
-        congr
-        funext x
-        fin_cases x <;> simp [← MvPolynomial.coe_X, a]
-      rw [MvPowerSeries.aeval_subst_of_hasSubst (has_subst_aux₁ rfl), add_apply]
-      congr
-      funext x
-      fin_cases x
-      · simp [hxy]
-      · simp [← MvPolynomial.coe_X, a]
-    _ = _ := by
-      rw [(F f).assoc, MvPowerSeries.aeval_subst_of_hasSubst (has_subst_aux₂ rfl), add_apply]
-      have hxy : MvPowerSeries.aeval ha
-          ((F f).toPowerSeries.subst ![X 1 (R := 𝒪[K]), X 2]) = (y + z : Point f) := by
-        rw [MvPowerSeries.aeval_subst_of_hasSubst HasSubst.X_X]
-        congr
-        funext x
-        fin_cases x <;> simp [← MvPolynomial.coe_X, a]
-      congr
-      funext x
-      fin_cases x
-      · simp [← MvPolynomial.coe_X, a]
-      · simp [hxy]
+/-! #### Theorem 2 (Lubin–Tate 1965), split into parts (a)–(f)
 
-instance (priority := 2000) instAddCommGroupPoint : AddCommGroup (Point f) where
-  add := (· + ·)
-  zero := 0
-  neg := (- ·)
-  sub x y := x + -y
-  add_assoc := point_add_assoc f
-  zero_add := point_zero_add f
-  add_zero := point_add_zero f
-  nsmul := nsmulRec
-  zsmul := zsmulRec
-  neg_add_cancel x := by
-    change (-x : Point f) + x = 0
-    rw [point_add_comm f (-x) x, point_add_neg_cancel f x]
-  add_comm := point_add_comm f
+Statements only (`sorry` proofs). Caveat on the domain: in the paper parts (a), (c), (e), (f) live
+over the separable closure `k_s` (resp. the tower `L_{π,m}`, `L_π = k(Λ_f)`); here they are phrased
+over one Galois extension `L/K` taken large enough to contain the relevant torsion. Modelling
+`M_f(k_s)`/`L_π` and the inverse-limit `G_π` faithfully needs extra (non-complete) infrastructure. -/
 
-def pointSMul (a : 𝒪[K]) (x : Point f) : Point f := by
-  have hx : PowerSeries.HasEval (x : 𝒪[K]) := PowerSeries.hasEval_of_mem_maximalIdeal x
-  refine ⟨(SMul f f a).toPowerSeries.aeval hx, ?_⟩
-  rw [PowerSeries.aeval]
-  exact MvPowerSeries.aeval_mem_maximalIdeal_of_constantCoeff_eq_zero
-    (SMul f f a).zero_constantCoeff fun _ ↦ Submodule.coe_mem x
+/-- **Theorem 2(a)**: the `𝒪[K]`-module `M_f(k_s)` is divisible — every nonzero `a ∈ 𝒪[K]` acts
+surjectively. (Faithful over the separable closure.) -/
+theorem theorem2_divisible (a : 𝒪[K]) (ha : a ≠ 0) :
+    Function.Surjective (fun x : Point f L => a • x) := sorry
 
-instance (priority := 2000) instSMulPoint : _root_.SMul 𝒪[K] (Point f) where
-  smul := pointSMul f
+/-- **Theorem 2(b)**: `Λ_{f,m} ≅ A/π^m A` as `𝒪[K]`-modules. -/
+theorem theorem2_torsion_iso (m : ℕ) :
+    Nonempty (torsion f L m ≃ₗ[𝒪[K]] 𝒪[K] ⧸ Ideal.span {(π : 𝒪[K]) ^ m}) := sorry
 
-open scoped MvPowerSeries.WithPiTopology in
-instance pointDistribMulAction :
-    DistribMulAction 𝒪[K] (Point f) where
-  smul := pointSMul f
-  mul_smul a b x := by
-    apply Subtype.ext
-    have hx : PowerSeries.HasEval (x : 𝒪[K]) := PowerSeries.hasEval_of_mem_maximalIdeal x
-    have hb0 : PowerSeries.HasSubst (SMul f f b).toPowerSeries :=
-      PowerSeries.HasSubst.of_constantCoeff_zero' (SMul f f b).zero_constantCoeff
-    change PowerSeries.aeval hx (SMul f f (a * b)).toPowerSeries =
-      PowerSeries.aeval _ (SMul f f a).toPowerSeries
-    have hcomp := PowerSeries.aeval_subst_of_hasSubst (K := K) hb0 hx
-      (SMul f f a).toPowerSeries
-    rw [SMul_tower f f f] at hcomp
-    exact hcomp
-  one_smul := by
-    intro x
-    apply Subtype.ext
-    have hx : PowerSeries.HasEval (x : 𝒪[K]) := PowerSeries.hasEval_of_mem_maximalIdeal x
-    change PowerSeries.aeval hx (SMul f f 1).toPowerSeries = (x : 𝒪[K])
-    rw [SMul_one f]
-    rw [← Polynomial.coe_X (R := 𝒪[K]), PowerSeries.aeval_coe, Polynomial.aeval_X]
-  smul_zero := by
-    intro a
-    apply Subtype.ext
-    have h0 : PowerSeries.HasEval (0 : 𝒪[K]) := IsTopologicallyNilpotent.zero
-    change PowerSeries.aeval h0 (SMul f f a).toPowerSeries = 0
-    have hsubst := PowerSeries.aeval_subst_of_hasSubst (K := K)
-      PowerSeries.HasSubst.zero' h0 (SMul f f a).toPowerSeries
-    rw [PowerSeries.subst_zero_of_constantCoeff_zero (SMul f f a).zero_constantCoeff] at hsubst
-    simpa using hsubst.symm
-  smul_add := by
-    intro a x y
-    apply Subtype.ext
-    let b : Fin 2 → 𝒪[K] := ![(x : 𝒪[K]), y]
-    have hb_mem : ∀ i, b i ∈ 𝓂[K] := by
-      intro i
-      fin_cases i <;> simp [b]
-    have hb : HasEval b := MvPowerSeries.hasEval_of_forall_mem_maximalIdeal hb_mem
-    have hF : HasSubst (fun _ : Unit ↦ (F f).toPowerSeries) :=
-      hasSubst_of_constantCoeff_zero fun _ ↦ (F f).zero_constantCoeff
-    have hSMul : HasSubst fun i : Fin 2 ↦ (SMul f f a).toPowerSeries.toMvPowerSeries i :=
-      PowerSeries.HasSubst.toMvPowerSeries (SMul f f a).zero_constantCoeff
-    have hleft := MvPowerSeries.aeval_subst_of_hasSubst (K := K)
-      (σ := Unit) (τ := Fin 2) (a := fun _ : Unit ↦ (F f).toPowerSeries)
-      hF hb (SMul f f a).toPowerSeries
-    have hright := MvPowerSeries.aeval_subst_of_hasSubst (K := K)
-      (σ := Fin 2) (τ := Fin 2)
-      (a := fun i : Fin 2 ↦ (SMul f f a).toPowerSeries.toMvPowerSeries i)
-      hSMul hb (F f).toPowerSeries
-    have hhom := congrArg (fun G : MvPowerSeries (Fin 2) 𝒪[K] ↦ G.aeval hb)
-      (SMul f f a).hom
-    rw [PowerSeries.subst] at hhom
-    change (MvPowerSeries.aeval hb)
-        (MvPowerSeries.subst (fun _ : Unit ↦ (F f).toPowerSeries)
-          (SMul f f a).toPowerSeries) =
-      (MvPowerSeries.aeval hb)
-        ((F f).toPowerSeries.subst
-          fun i : Fin 2 ↦ (SMul f f a).toPowerSeries.toMvPowerSeries i) at hhom
-    rw [hleft, hright] at hhom
-    have hleft_point :
-        (MvPowerSeries.aeval (hF.hasEval.map (MvPowerSeries.continuous_aeval hb))
-          (SMul f f a).toPowerSeries) = ((a • (x + y) : Point f) : 𝒪[K]) := by
-      change PowerSeries.aeval
-          (PowerSeries.hasEval_iff.mpr
-            (hF.hasEval.map (MvPowerSeries.continuous_aeval hb)))
-          (SMul f f a).toPowerSeries =
-        PowerSeries.aeval (PowerSeries.hasEval_of_mem_maximalIdeal (x + y))
-          (SMul f f a).toPowerSeries
-      congr
-    have hSMul_eval (i : Fin 2) :
-        (MvPowerSeries.aeval hb) ((SMul f f a).toPowerSeries.toMvPowerSeries i) =
-          PowerSeries.aeval (PowerSeries.hasEval_of_mem_maximalIdeal ⟨b i, hb_mem i⟩)
-            (SMul f f a).toPowerSeries := by
-      have h := MvPowerSeries.aeval_subst_of_hasSubst (K := K)
-        (σ := Unit) (τ := Fin 2) (a := fun _ : Unit ↦ (X i : MvPowerSeries (Fin 2) 𝒪[K]))
-        (PowerSeries.HasSubst.X i).const hb (SMul f f a).toPowerSeries
-      change (MvPowerSeries.aeval hb)
-          (PowerSeries.subst (X i) (SMul f f a).toPowerSeries) =
-        (MvPowerSeries.aeval ((PowerSeries.HasSubst.X i).const.hasEval.map
-          (MvPowerSeries.continuous_aeval hb))) (SMul f f a).toPowerSeries at h
-      rw [← PowerSeries.toMvPowerSeries_apply] at h
-      refine h.trans ?_
-      change PowerSeries.aeval
-          (PowerSeries.hasEval_iff.mpr
-            ((PowerSeries.HasSubst.X i).const.hasEval.map
-              (MvPowerSeries.continuous_aeval hb)))
-          (SMul f f a).toPowerSeries =
-        PowerSeries.aeval (PowerSeries.hasEval_of_mem_maximalIdeal ⟨b i, hb_mem i⟩)
-          (SMul f f a).toPowerSeries
-      congr
-      simpa using (MvPowerSeries.aeval_coe hb (MvPolynomial.X i : MvPolynomial (Fin 2) 𝒪[K]))
-    have hright_point :
-        (MvPowerSeries.aeval (hSMul.hasEval.map (MvPowerSeries.continuous_aeval hb))
-          (F f).toPowerSeries) = ((a • x + a • y : Point f) : 𝒪[K]) := by
-      rw [add_apply]
-      change (F f).toPowerSeries.aeval _ = (F f).toPowerSeries.aeval _
-      congr
-      ext i
-      fin_cases i
-      · simpa [b] using hSMul_eval 0
-      · simpa [b] using hSMul_eval 1
-    exact hleft_point.symm.trans (hhom.trans hright_point)
+/-- **Theorem 2(c)**: the full torsion `Λ_f ≅ k/A = K/𝒪[K]` as `𝒪[K]`-modules. -/
+theorem theorem2_torsionAll_iso :
+    Nonempty (torsionAll f L ≃ₗ[𝒪[K]] K ⧸ LinearMap.range (Algebra.linearMap 𝒪[K] K)) := sorry
 
-lemma smul_apply (x : Point f) (a : 𝒪[K]) : (a • x).val = pointSMul f a x := rfl
+/-- **Theorem 2(d)**: each `τ = σ ∈ Gal(L/K)` acts on the torsion `Λ_f` as a unique unit
+`u ∈ A^×`: `τ·λ = [u]_f(λ) = u · λ` for all `λ ∈ Λ_f`. -/
+theorem theorem2_galois_isScalar (σ : L ≃ₐ[K] L) :
+    ∃! u : (𝒪[K])ˣ, ∀ x ∈ torsionAll f L, pointGaloisSMul f L σ x = (u : 𝒪[K]) • x := sorry
 
--- open scoped MvPowerSeries.WithPiTopology in
--- instance : Module 𝒪[K] (Point f) := by
---   refine Module.mk ?_ ?_
---   · sorry
---   · intro x
---     apply Subtype.ext
---     have hx : PowerSeries.HasEval (x : 𝒪[K]) := PowerSeries.hasEval_of_mem_maximalIdeal x
---     rw [smul_apply f x 0]
---     change PowerSeries.aeval hx (SMul f f 0).toPowerSeries = 0
---     exact (congrArg (PowerSeries.aeval hx) (SMul_zero f)).trans
---       (map_zero (PowerSeries.aeval hx))
+/-- **Theorem 2(e)**: the map `τ ↦ u` of (d) is a group isomorphism `Gal(L_π/K) ≅ A^×`
+(with `G_{π,m} ↔ U/(1 + π^m A)`). Phrased for `L = L_π = k(Λ_f)`. -/
+theorem theorem2_recip_iso :
+    Nonempty ((L ≃ₐ[K] L) ≃* (𝒪[K])ˣ) := sorry
 
+/-- **Theorem 2(f)**: `π` is a norm from `L_{π,m}/k` — there is `y ∈ L` with `N_{L/K}(y) = π`. -/
+theorem theorem2_pi_isNorm :
+    ∃ y : L, Algebra.norm K y = ((π : 𝒪[K]) : K) := sorry
 
-
-open scoped MvPowerSeries.WithPiTopology in
-instance : @Module 𝒪[K] (Point f) _ (instAddCommGroupPoint (f := f)).toAddCommMonoid := by
-  refine @Module.mk 𝒪[K] (Point f) _ (instAddCommGroupPoint (f := f)).toAddCommMonoid
-    (pointDistribMulAction (f := f)) (fun a b x => ?_) fun x => ?_
-  · apply Subtype.ext
-    have hx : PowerSeries.HasEval (x : 𝒪[K]) := PowerSeries.hasEval_of_mem_maximalIdeal x
-    have hxU : HasEval (fun _ : Unit ↦ (x : 𝒪[K])) := PowerSeries.hasEval_iff.mp hx
-    have hpair : HasSubst ![(SMul f f a).toPowerSeries, (SMul f f b).toPowerSeries] :=
-      hasSubst_of_constantCoeff_zero <| by
-        intro i
-        fin_cases i <;> exact (SMul f f _).zero_constantCoeff
-    have hsubst := MvPowerSeries.aeval_subst_of_hasSubst (K := K)
-      (σ := Fin 2) (τ := Unit)
-      (a := ![(SMul f f a).toPowerSeries, (SMul f f b).toPowerSeries])
-      hpair hxU (F f).toPowerSeries
-    rw [← SMul_add (f := f) (g := f) (a := a) (b := b)] at hsubst
-    have hright :
-        (MvPowerSeries.aeval (hpair.hasEval.map (MvPowerSeries.continuous_aeval hxU))
-          (F f).toPowerSeries) = ((a • x + b • x : Point f) : 𝒪[K]) := by
-      rw [add_apply]
-      change (F f).toPowerSeries.aeval _ = (F f).toPowerSeries.aeval _
-      congr
-      ext i
-      fin_cases i <;> rfl
-    change PowerSeries.aeval hx (SMul f f (a + b)).toPowerSeries =
-      ((a • x + b • x : Point f) : 𝒪[K])
-    exact hsubst.trans hright
-  · apply Subtype.ext
-    have hx : PowerSeries.HasEval (x : 𝒪[K]) := PowerSeries.hasEval_of_mem_maximalIdeal x
-    change PowerSeries.aeval hx (SMul f f 0).toPowerSeries = 0
-    exact (congrArg (PowerSeries.aeval hx) (SMul_zero f)).trans
-      (map_zero (PowerSeries.aeval hx))
+end Extension
 
 end

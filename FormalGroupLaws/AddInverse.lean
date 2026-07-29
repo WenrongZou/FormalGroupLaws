@@ -196,51 +196,6 @@ def addInv : MvPowerSeries σ R := subst φ (addInv_X F)
 @[simp]
 theorem addInv_apply : addInv F φ = subst φ (addInv_X F) := rfl
 
-instance : Neg (F.Point σ) where
-  neg f := ⟨F.addInv f.val, MvPowerSeries.IsNilpotent_subst'
-    f.prop.const (HasSubst.of_constantCoeff_zero' rfl)⟩
-
-@[simp]
-lemma neg_apply {f : F.Point σ} : (-f).val = F.addInv f.val := rfl
-
-/-- For any multivariate power series `φ` with zero constant coefficient, then
-`φ` plus (under `F` sense) additive inverse of `φ` (under `F` sense) equals zero. -/
-theorem add_neg_cancel (f : F.Point σ) : f + (-f) = 0 := by
-  apply Subtype.ext
-  calc
-    _ = subst f.val (MvPowerSeries.subst ![PowerSeries.X, addInv_X F] F.toPowerSeries) := by
-      rw [subst, MvPowerSeries.subst_comp_subst_apply (MvPowerSeries.HasSubst.addInv_aux F)
-        f.prop.const, add_apply]
-      congr! 1
-      funext s;
-      fin_cases s
-      · simp [X, MvPowerSeries.subst_X f.prop.const]
-      · simp [neg_apply, subst]
-    _ = _ := by
-      rw [subst_addInv_eq_zero]; ext n
-      simp [← coe_substAlgHom f.prop]
-
-instance : AddGroup (F.Point σ) where
-  zsmul := zsmulRec
-  neg_add_cancel x := by
-    rw [← _root_.add_zero (- x + x), ← F.add_neg_cancel (- x), ← _root_.add_assoc,
-      _root_.add_assoc (-x), F.add_neg_cancel, _root_.add_zero]
-
-instance [F.IsComm] : AddCommGroup (F.Point σ) where
-  add_comm x y := Subtype.ext <| F.comm' x.prop y.prop
-
-example [F.IsComm] (x y z : F.Point σ) :
-    x + y + z = z + (x + y) := by
-  abel
-
-example [F.IsComm] {n : ℕ} (x y : F.Point σ) :
-    n • (x + y) = n • x + n • y :=
-  nsmul_add x y n
-
-example [F.IsComm] {n : ℤ} (x y : F.Point σ) :
-    n • (x + y) = n • x + n • y :=
-  zsmul_add x y n
-
 /-- Substituting a power series `Q` into `F(p, q)` equals `F(p(Q), q(Q))`. -/
 lemma subst_subst_pair {p q : PowerSeries R} (hp : p.constantCoeff = 0) (hq : q.constantCoeff = 0)
     {τ : Type*} {Q : MvPowerSeries τ R} (hQ : PowerSeries.HasSubst Q) :
@@ -322,6 +277,147 @@ def add_hom [F.IsComm] (f g : FormalGroupHom F F) : FormalGroupHom F F where
       ((PowerSeries.HasSubst.toMvPowerSeries f.zero_constantCoeff).const_coeff 1)
       ((PowerSeries.HasSubst.toMvPowerSeries g.zero_constantCoeff).const_coeff 0)
       ((PowerSeries.HasSubst.toMvPowerSeries g.zero_constantCoeff).const_coeff 1)
+
+/-! ### The additive inverse on `FormalGroup.Point`
+
+The general `FormalGroup.Point S` (points of `F` valued in a complete linearly topologized
+`R`-algebra `S`) is only an `AddCommMonoid` out of the box. Evaluating the formal inverse series
+`addInv_X F` at a point supplies the negation `-x = ι_F(x)`, upgrading it to an `AddGroup`, and to
+an `AddCommGroup` when `F` is commutative. -/
+
+section Point
+
+variable {S : Type*} [CommRing S] [UniformSpace S] [IsUniformAddGroup S] [CompleteSpace S]
+  [T2Space S] [IsTopologicalRing S] [IsLinearTopology S S] [Algebra R S]
+
+set_option linter.unusedSectionVars false
+
+/-- A single point of `F.Point S` gives an evaluation datum for one-variable series over `R`. -/
+lemma hasEval_point_single (x : F.Point S) :
+    MvPowerSeries.HasEval (fun _ : Unit ↦ x.val) where
+  hpow _ := x.prop
+  tendsto_zero := by simp
+
+open scoped MvPowerSeries.WithPiTopology in
+/-- The additive inverse `-x = ι_F(x)` on `F.Point S`, obtained by evaluating the formal group
+inverse series `addInv_X F` at `x`. -/
+instance : Neg (F.Point S) where
+  neg x :=
+    letI : UniformSpace R := ⊥
+    haveI : ContinuousSMul R S := DiscreteTopology.instContinuousSMul R S
+    ⟨MvPowerSeries.aeval (F.hasEval_point_single x) (addInv_X F),
+      .map (MvPowerSeries.continuous_aeval (F.hasEval_point_single x))
+        (MvPowerSeries.WithPiTopology.isTopologicallyNilpotent_of_constantCoeff_zero (by simp))⟩
+
+open scoped MvPowerSeries.WithPiTopology in
+@[simp]
+lemma neg_eq_eval₂ [UniformSpace R] [DiscreteUniformity R] {x : F.Point S} :
+    (-x).val = MvPowerSeries.eval₂ (algebraMap R S) (fun _ : Unit ↦ x.val) (addInv_X F) := by
+  obtain rfl := DiscreteUniformity.eq_bot (X := R)
+  letI : UniformSpace R := ⊥
+  haveI : ContinuousSMul R S := DiscreteTopology.instContinuousSMul R S
+  exact congrFun (MvPowerSeries.coe_aeval (F.hasEval_point_single x)) (addInv_X F)
+
+/-- `x + (-x) = 0` in `F.Point S`: the formal inverse cancels under the group law. -/
+protected theorem Point.add_neg_cancel (x : F.Point S) : x + (-x) = 0 := by
+  apply Subtype.ext
+  letI : UniformSpace R := ⊥
+  haveI : ContinuousSMul R S := DiscreteTopology.instContinuousSMul R S
+  have hb : MvPowerSeries.HasEval (fun _ : Unit ↦ x.val) := F.hasEval_point_single x
+  calc (x + (-x)).val
+      = F.toPowerSeries.eval₂ (algebraMap R S) (fun s ↦ MvPowerSeries.eval₂ (algebraMap R S)
+          (fun _ : Unit ↦ x.val) (![PowerSeries.X, addInv_X F] s)) := by
+        rw [add_eq_eval₂]
+        congr 1
+        funext s
+        fin_cases s
+        · simp [PowerSeries.X_apply, MvPowerSeries.eval₂_X]
+        · simp [neg_eq_eval₂]
+    _ = MvPowerSeries.eval₂ (algebraMap R S) (fun _ : Unit ↦ x.val)
+          (F.toPowerSeries.subst ![PowerSeries.X, addInv_X F]) :=
+        (MvPowerSeries.eval₂_subst (MvPowerSeries.HasSubst.addInv_aux F) hb F.toPowerSeries).symm
+    _ = (0 : F.Point S).val := by
+        rw [F.subst_addInv_eq_zero, zero_apply]
+        exact (congrFun (MvPowerSeries.coe_aeval hb) 0).symm.trans (map_zero _)
+
+instance : AddGroup (F.Point S) where
+  zsmul := zsmulRec
+  neg_add_cancel x := by
+    rw [← _root_.add_zero (-x + x), ← Point.add_neg_cancel F (-x), ← _root_.add_assoc,
+      _root_.add_assoc (-x), Point.add_neg_cancel F, _root_.add_zero]
+
+instance [F.IsComm] : AddCommGroup (F.Point S) where
+  __ := (inferInstance : AddGroup (F.Point S))
+  add_comm x y := Subtype.ext <| by
+    letI : UniformSpace R := ⊥
+    simp [add_eq_eval₂, F.add_comm x.prop y.prop]
+
+open scoped MvPowerSeries.WithPiTopology in
+/-- A formal group homomorphism `φ : F → G` acts on points by evaluation, `φ.applyPoint x = φ(x)`.
+As `φ` has zero constant coefficient, `φ(x)` is again topologically nilpotent, so this lands in
+`G.Point S`. This is the topological analogue of the substitution action, and is the mechanism
+behind the Lubin–Tate scalar action `[a]_f`. -/
+def _root_.FormalGroup.FormalGroupHom.applyPoint {F G : FormalGroup R} (φ : FormalGroupHom F G)
+    (x : F.Point S) : G.Point S :=
+  letI : UniformSpace R := ⊥
+  haveI : ContinuousSMul R S := DiscreteTopology.instContinuousSMul R S
+  ⟨MvPowerSeries.aeval (F.hasEval_point_single x) φ.toPowerSeries,
+    .map (MvPowerSeries.continuous_aeval (F.hasEval_point_single x))
+      (MvPowerSeries.WithPiTopology.isTopologicallyNilpotent_of_constantCoeff_zero
+        φ.zero_constantCoeff)⟩
+
+open scoped MvPowerSeries.WithPiTopology in
+/-- The value of `φ.applyPoint x` is the evaluation `eval₂` of `φ`'s series at `x` (over the
+discrete coefficient ring `R`). The topological analogue of `add_eq_eval₂`. -/
+lemma _root_.FormalGroup.FormalGroupHom.applyPoint_val_eq_eval₂ [UniformSpace R]
+    [DiscreteUniformity R] {F G : FormalGroup R} (φ : FormalGroupHom F G) (x : F.Point S) :
+    (φ.applyPoint x).val =
+      MvPowerSeries.eval₂ (algebraMap R S) (fun _ : Unit ↦ x.val) φ.toPowerSeries := by
+  obtain rfl := DiscreteUniformity.eq_bot (X := R)
+  letI : UniformSpace R := ⊥
+  haveI : ContinuousSMul R S := DiscreteTopology.instContinuousSMul R S
+  exact congrFun (MvPowerSeries.coe_aeval (F.hasEval_point_single x)) φ.toPowerSeries
+
+open scoped MvPowerSeries.WithPiTopology in
+/-- A formal group homomorphism `φ : F → G` preserves the formal group addition on points:
+`φ(x +_F y) = φ(x) +_G φ(y)`. The topological analogue of the old (substitution) `map_add`, proved
+from the homomorphism identity `φ.hom` (eqn (8)). -/
+lemma _root_.FormalGroup.FormalGroupHom.applyPoint_add [UniformSpace R] [DiscreteUniformity R]
+    {F G : FormalGroup R} (φ : FormalGroupHom F G) (x y : F.Point S) :
+    φ.applyPoint (x + y) = φ.applyPoint x + φ.applyPoint y := by
+  apply Subtype.ext
+  obtain rfl := DiscreteUniformity.eq_bot (X := R)
+  letI : UniformSpace R := ⊥
+  have he : MvPowerSeries.HasEval ![x.val, y.val] := F.hasEval_point x y
+  have hsF : MvPowerSeries.HasSubst (fun _ : Unit ↦ (F.toPowerSeries : MvPowerSeries (Fin 2) R)) :=
+    MvPowerSeries.hasSubst_of_constantCoeff_zero (fun _ ↦ F.zero_constantCoeff)
+  have hsG : MvPowerSeries.HasSubst (fun i : Fin 2 ↦ φ.toPowerSeries.toMvPowerSeries i) :=
+    PowerSeries.HasSubst.toMvPowerSeries φ.zero_constantCoeff
+  calc (φ.applyPoint (x + y)).val
+      = MvPowerSeries.eval₂ (algebraMap R S) (fun _ : Unit ↦ (x + y).val) φ.toPowerSeries :=
+        φ.applyPoint_val_eq_eval₂ (x + y)
+    _ = MvPowerSeries.eval₂ (algebraMap R S) ![x.val, y.val]
+          (φ.toPowerSeries.subst F.toPowerSeries) := by
+        rw [PowerSeries.subst_def, MvPowerSeries.eval₂_subst hsF he]
+        congr 1
+        funext _
+        rw [add_eq_eval₂]
+    _ = MvPowerSeries.eval₂ (algebraMap R S) ![x.val, y.val]
+          (G.toPowerSeries.subst (fun i ↦ φ.toPowerSeries.toMvPowerSeries i)) := by rw [φ.hom]
+    _ = (φ.applyPoint x + φ.applyPoint y).val := by
+        rw [MvPowerSeries.eval₂_subst hsG he, add_eq_eval₂, φ.applyPoint_val_eq_eval₂,
+          φ.applyPoint_val_eq_eval₂]
+        congr 1
+        funext i
+        fin_cases i <;>
+          · rw [PowerSeries.toMvPowerSeries_apply, PowerSeries.subst_def,
+              MvPowerSeries.eval₂_subst
+                (MvPowerSeries.hasSubst_of_constantCoeff_zero (fun _ ↦ by simp)) he]
+            congr 1
+            funext _
+            simp [MvPowerSeries.eval₂_X]
+
+end Point
 
 end FormalGroup
 

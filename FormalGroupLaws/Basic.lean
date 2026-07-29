@@ -7,6 +7,8 @@ module
 
 public import FormalGroupLaws.SubstInv
 public import Mathlib.Tactic.Ring.NamePowerVars
+public import Mathlib.RingTheory.MvPowerSeries.Evaluation
+public import Mathlib.RingTheory.PowerSeries.Evaluation
 
 @[expose] public section
 
@@ -259,35 +261,7 @@ lemma FormalGroup.comm' (F : FormalGroup R) [F.IsComm] {f g : MvPowerSeries σ R
 
 namespace FormalGroup
 
-variable {σ : Type*} (F : FormalGroup R)
-
-set_option linter.unusedVariables false in
-/-- `Point F σ` represents the mathematical space of points of a formal group $F$
-taking values in the formal power series ring `MvPowerSeries σ R` with the property
-that constant coefficient is nilpotent.
-
-TODO: Mathematically, a 1-dimensional formal group law $F$ over a ring $R$ defines a group
-structure on the elements of a complete local $R$-algebra (specifically, its maximal ideal)
-via the substitution operation $x +_F y = F(x, y)$. -/
-@[nolint unusedArguments]
-def Point (F : FormalGroup R) (σ : Type*) := {f : MvPowerSeries σ R // PowerSeries.HasSubst f}
-
-instance : Add (F.Point σ) where
-  add x y := ⟨(F : MvPowerSeries (Fin 2) R).subst ![x.val, y.val],
-    IsNilpotent_subst' (by simp [hasSubst_of_constantCoeff_nilpotent, x.prop, y.prop])
-      (F.zero_constantCoeff ▸ IsNilpotent.zero)⟩
-
-@[simp]
-lemma add_apply {x y : F.Point σ} : (x + y).val = F.toPowerSeries.subst ![x.val, y.val] := by
-  rfl
-
-instance : Zero (F.Point σ) where
-  zero := ⟨0, PowerSeries.HasSubst.zero⟩
-
-@[simp]
-lemma zero_apply : (0 : F.Point σ).val = (0 : MvPowerSeries σ R) := rfl
-
-/- TODO : Zero, SMul, Inv instance. -/
+variable (F : FormalGroup R)
 
 /-- Additive formal group law `𝔾ₐ(X,Y) = X + Y`. -/
 @[simps]
@@ -452,40 +426,127 @@ lemma zeroX_eq_X : F.zeroX = PowerSeries.X := by
     _ = _ := by
       rw [zeroX_subst_zeroX, F.zeroX.subst_substInv_left F.constantCoeff_zeroX]
 
-theorem add_zero {f : MvPowerSeries σ R} (hf : PowerSeries.HasSubst f) :
-    F.toPowerSeries.subst ![f, 0] = f := by
-  calc
-    _ = PowerSeries.subst f (F.toPowerSeries.subst ![PowerSeries.X (R := R), 0]) := by
-      rw [PowerSeries.subst, subst_comp_subst_apply _ hf.const]
-      · congr! 2 with s
-        fin_cases s
-        · simp [PowerSeries.X, subst]
-        · simp [subst, eval₂]
-      exact HasSubst.X_zero
-    _ = _ := by
-      simp [Xzero_eq_X, PowerSeries.subst_X hf]
+section
 
-theorem zero_add {f : MvPowerSeries σ R} (hf : PowerSeries.HasSubst f) :
-    F.toPowerSeries.subst ![0, f] = f := by
-  calc
-    _ = PowerSeries.subst f (F.toPowerSeries.subst ![0, PowerSeries.X (R := R)]) := by
-      rw [PowerSeries.subst, subst_comp_subst_apply _ hf.const]
-      · congr! 2 with s
-        fin_cases s
-        · simp [subst, eval₂]
-        · simp [PowerSeries.X, subst]
-      · exact HasSubst.zero_X
-    _ = _ := by
-      simp [zeroX_eq_X, PowerSeries.subst_X hf]
+variable {S : Type*} [CommRing S] [UniformSpace S] [IsUniformAddGroup S] [IsLinearTopology S S]
+  [CompleteSpace S] [T2Space S] [IsTopologicalRing S]
+  [UniformSpace R] [DiscreteUniformity R] [Algebra R S]
 
-instance : AddMonoid (F.Point σ) where
-  zero_add x := Subtype.ext (zero_add F x.prop)
-  add_zero x := Subtype.ext (add_zero F x.prop)
+theorem add_zero {a : S} (ha : IsTopologicallyNilpotent a) :
+    F.toPowerSeries.eval₂ (algebraMap R S) ![a, 0] = a := by
+  have hb : HasEval (fun _ : Unit ↦ a) := ⟨fun _ ↦ ha, by simp⟩
+  calc
+    _ = eval₂ (algebraMap R S) (fun _ : Unit ↦ a) F.Xzero := by
+      rw [eval₂_subst (a := ![PowerSeries.X, 0]) HasSubst.X_zero hb]
+      congr! 2 with i
+      fin_cases i <;> simp [PowerSeries.X, ← MvPolynomial.coe_zero]
+    _ = a := by simp [Xzero_eq_X, PowerSeries.X]
+
+theorem zero_add {a : S} (ha : IsTopologicallyNilpotent a) :
+    F.toPowerSeries.eval₂ (algebraMap R S) ![0, a] = a := by
+  have hb : HasEval (fun _ : Unit ↦ a) := ⟨fun _ ↦ ha, by simp⟩
+  calc
+    _  = eval₂ (algebraMap R S) (fun _ : Unit ↦ a) F.zeroX := by
+      rw [eval₂_subst (a := ![0, PowerSeries.X]) HasSubst.zero_X hb]
+      congr! 2 with i
+      fin_cases i <;> simp [PowerSeries.X, ← MvPolynomial.coe_zero]
+    _ = a := by simp [zeroX_eq_X, PowerSeries.X]
+
+theorem add_assoc {a b c : S} (ha : IsTopologicallyNilpotent a) (hb : IsTopologicallyNilpotent b)
+    (hc : IsTopologicallyNilpotent c) :
+    F.toPowerSeries.eval₂ (algebraMap R S) ![F.toPowerSeries.eval₂ (algebraMap R S) ![a, b], c] =
+      F.toPowerSeries.eval₂ (algebraMap R S)
+        ![a, F.toPowerSeries.eval₂ (algebraMap R S) ![b, c]] := by
+  have he : HasEval ![a, b, c] := ⟨fun s ↦ by fin_cases s <;> assumption, by simp⟩
+  have {i j : Fin 3} : eval₂ (algebraMap R S) ![a, b, c] (F.toPowerSeries.subst ![X i, X j]) =
+      F.toPowerSeries.eval₂ (algebraMap R S) ![![a, b, c] i, ![a, b, c] j] := by
+    rw [eval₂_subst HasSubst.X_X he]
+    congr! 2 with s
+    fin_cases s <;> simp
+  calc
+    _  = (F.toPowerSeries.subst ![F.toPowerSeries.subst ![Y₀, Y₁], Y₂]).eval₂
+          (algebraMap R S) ![a, b, c] := by
+      rw [eval₂_subst (HasSubst.cons_subst_zero_left 0 1 2 F.zero_constantCoeff) he]
+      congr! 2 with i
+      fin_cases i <;> simp [this]
+    _ = F.toPowerSeries.eval₂ (algebraMap R S)
+          ![a, F.toPowerSeries.eval₂ (algebraMap R S) ![b, c]] := by
+      rw [F.assoc, eval₂_subst (HasSubst.cons_subst_zero_right 0 1 2 F.zero_constantCoeff) he]
+      congr! 2 with i
+      fin_cases i <;> simp [this]
+
+theorem add_comm [F.IsComm] {a b : S} (ha : IsTopologicallyNilpotent a)
+    (hb : IsTopologicallyNilpotent b) :
+    F.toPowerSeries.eval₂ (algebraMap R S) ![a, b] =
+      F.toPowerSeries.eval₂ (algebraMap R S) ![b, a] := by
+  have he : HasEval ![a, b] := ⟨fun s ↦ by fin_cases s <;> assumption, by simp⟩
+  nth_rw 1 [IsComm.comm (F := F)]
+  rw [eval₂_subst HasSubst.X_X he]
+  congr! 2 with i
+  fin_cases i <;> simp
+
+end
+
+variable (F : FormalGroup R) (S : Type*) [CommRing S] [UniformSpace S]
+
+/-- `F.Point S` is the space of points of a formal group `F` with values in a topological
+ring `S`: its elements are the topologically nilpotent elements of `S`. When `S` is a complete
+linearly topologized `R`-algebra, the substitution operation `x + y := F(x, y)` makes it an
+additive monoid.
+
+This is a type synonym for the subtype of topologically nilpotent elements, so that the
+formal group addition does not clash with the addition inherited from `S`. -/
+@[nolint unusedArguments]
+def Point (_F : FormalGroup R) := {a : S // IsTopologicallyNilpotent a}
+
+variable {S} in
+lemma hasEval_point (x y : F.Point S) : HasEval ![x.val, y.val] where
+  hpow s := by fin_cases s <;>  simp [x.prop, y.prop]
+  tendsto_zero := by simp
+
+instance : Zero (F.Point S) where
+  zero := ⟨0, .zero⟩
+
+@[simp]
+lemma zero_apply : (0 : F.Point S).val = 0 := rfl
+
+variable [IsUniformAddGroup S] [CompleteSpace S] [T2Space S] [IsTopologicalRing S]
+  [IsLinearTopology S S] [Algebra R S]
+
+open WithPiTopology in
+instance : Add (F.Point S) where
+  add x y :=
+    letI : UniformSpace R := ⊥
+    haveI : ContinuousSMul R S := DiscreteTopology.instContinuousSMul R S
+    ⟨F.toPowerSeries.aeval (F.hasEval_point x y),
+      .map (continuous_aeval (F.hasEval_point x y))
+        (isTopologicallyNilpotent_of_constantCoeff_zero F.zero_constantCoeff)⟩
+
+@[simp]
+lemma add_eq_eval₂ [UniformSpace R] [DiscreteUniformity R] {x y : F.Point S} :
+    (x + y).val = F.toPowerSeries.eval₂ (algebraMap R S) ![x.val, y.val] := by
+  obtain rfl := DiscreteUniformity.eq_bot (X := R)
+  letI : UniformSpace R := ⊥
+  haveI : ContinuousSMul R S := DiscreteTopology.instContinuousSMul R S
+  exact congrFun (coe_aeval (F.hasEval_point x y)) F.toPowerSeries
+
+instance : AddMonoid (F.Point S) where
+  zero_add x := Subtype.ext <| by
+    letI : UniformSpace R := ⊥
+    rw [add_eq_eval₂, zero_apply, F.zero_add x.prop]
+  add_zero x := Subtype.ext <| by
+    letI : UniformSpace R := ⊥
+    rw [add_eq_eval₂, zero_apply, F.add_zero x.prop]
   nsmul := nsmulRec
-  add_assoc x y z := Subtype.ext <| F.assoc' x.prop y.prop z.prop
+  add_assoc x y z := Subtype.ext <| by
+    letI : UniformSpace R := ⊥
+    simp only [add_eq_eval₂]
+    exact F.add_assoc x.prop y.prop z.prop
 
-instance [F.IsComm] : AddCommMonoid (F.Point σ) where
-  add_comm x y := Subtype.ext <| F.comm' x.prop y.prop
+instance [F.IsComm] : AddCommMonoid (F.Point S) where
+  add_comm x y := Subtype.ext <| by
+    letI : UniformSpace R := ⊥
+    simp [add_eq_eval₂, F.add_comm x.prop y.prop]
 
 
 lemma coeff_pow_X₀ {n : ℕ}(hn : n ≠ 1) : coeff (Finsupp.single 0 n) F.toPowerSeries = 0 := by
@@ -509,7 +570,8 @@ lemma coeff_pow_X₀ {n : ℕ}(hn : n ≠ 1) : coeff (Finsupp.single 0 n) F.toPo
         simp [zero_pow hd₀]
       · exact HasSubst.X_zero
     _ = 0 := by
-      rw [add_zero _ PowerSeries.HasSubst.X', PowerSeries.coeff_X, if_neg hn]
+      have hx : subst ![PowerSeries.X (R := R), 0] F.toPowerSeries = PowerSeries.X := F.Xzero_eq_X
+      rw [hx, PowerSeries.coeff_X, if_neg hn]
 
 lemma coeff_pow_X₁ {n : ℕ} (hn : n ≠ 1) : coeff (Finsupp.single 1 n) F.toPowerSeries = 0 := by
   calc
@@ -532,7 +594,8 @@ lemma coeff_pow_X₁ {n : ℕ} (hn : n ≠ 1) : coeff (Finsupp.single 1 n) F.toP
         simp [zero_pow hd₀]
       exact HasSubst.zero_X
     _ = 0 := by
-      rw [zero_add _ PowerSeries.HasSubst.X', PowerSeries.coeff_X, if_neg hn]
+      have hx : subst ![0, PowerSeries.X (R := R)] F.toPowerSeries = PowerSeries.X := F.zeroX_eq_X
+      rw [hx, PowerSeries.coeff_X, if_neg hn]
 
 /- given a formal group law `F (X, Y)`, then there is a multivariate power series`G (X, Y)` with
 two variables, such that F = X + Y * G (X, Y). -/
@@ -647,65 +710,6 @@ theorem FormalGroupIso.ext_iff' {α β : FormalGroupIso F G} :
 end FormalGroupIso
 
 open MvPowerSeries
-
-/-- Given a formal group homomorphism $f : F → G$ and `x : F.Point σ`, then we have a
-`f x : G.Point σ`. -/
-def FormalGroupHom.applyPoint (f : FormalGroupHom F G) (x : F.Point σ) : G.Point σ :=
-  ⟨f.toPowerSeries.subst x.val, IsNilpotent_subst'
-    x.prop.const (f.zero_constantCoeff ▸ IsNilpotent.zero)⟩
-
-@[simp]
-lemma FormalGroupHom.applyPoint_val (f : FormalGroupHom F G) (x : F.Point σ) :
-    (f.applyPoint x).val =  f.toPowerSeries.subst x.val := rfl
-
-/-- Corecion of a formal group homomorphism $f : F → G$ to a function from `F.Point σ` to
-`G.Point σ`. This instance enable us to use the notation `f x` for a `x : F.Point σ`. -/
-instance : CoeFun (FormalGroupHom F G) (fun _ ↦ {σ : Type*} → F.Point σ → G.Point σ) where
-  coe f := f.applyPoint
-
-lemma FormalGroupHom.map_add (f : FormalGroupHom F G) {x y : F.Point σ} :
-    f (x + y) = f x + f y := by
-  apply Subtype.ext
-  have : HasSubst ![x.val, y.val] := by simp [hasSubst_of_constantCoeff_nilpotent, x.prop, y.prop]
-  calc
-    _ = (f.toPowerSeries.subst F.toPowerSeries).subst ![x.val, y.val] := by
-      simp [PowerSeries.subst, PowerSeries.subst, subst_comp_subst_apply, PowerSeries.HasSubst,
-        F.zero_constantCoeff, x.prop, y.prop, hasSubst_of_constantCoeff_nilpotent]
-    _ = _ := by
-      rw [f.hom, subst_comp_subst_apply
-        (PowerSeries.HasSubst.toMvPowerSeries f.zero_constantCoeff) this]
-      congr
-      ext s : 1
-      fin_cases s <;> simp [PowerSeries.toMvPowerSeries_val _ this]
-
-/-- A formal group homomorphism $f : F → G$ is a add monoid homomorphism from `F.Point σ` to
-`G.Point σ`. -/
-def FormalGroupHom.toAddMonoidHom (f : FormalGroupHom F G) : F.Point σ →+ G.Point σ where
-  toFun := f.applyPoint
-  map_zero' := Subtype.ext <| PowerSeries.subst_zero_of_constantCoeff_zero f.zero_constantCoeff
-  map_add' _ _ := f.map_add
-
-lemma FormalGroupHom.toAddMonoidHom_apply (f : FormalGroupHom F G) {x : F.Point σ} :
-    f.toAddMonoidHom x = f.applyPoint x := rfl
-
-/-- A formal group isomorphism $α : F \cong G$ induces an equivalence `F.Point σ ≃ G.Point σ`
-for each type `σ`. -/
-def FormalGroupIso.toEquiv (α : FormalGroupIso F G) : F.Point σ ≃+ G.Point σ where
-  toFun := α.toHom.applyPoint
-  invFun := α.invHom.applyPoint
-  left_inv x := by
-    apply Subtype.ext
-    simp only [FormalGroupHom.applyPoint_val]
-    rw [← PowerSeries.subst_comp_subst_apply
-      (.of_constantCoeff_zero' α.toHom.zero_constantCoeff) x.prop,
-      α.invHom_subst_toHom, PowerSeries.subst_X x.prop]
-  right_inv y := by
-    apply Subtype.ext
-    simp only [FormalGroupHom.applyPoint_val]
-    rw [← PowerSeries.subst_comp_subst_apply
-      (.of_constantCoeff_zero' α.invHom.zero_constantCoeff) y.prop,
-      α.toHom_subst_invHom, PowerSeries.subst_X y.prop]
-  map_add' _ _ := α.toHom.map_add
 
 end FormalGroupHom
 

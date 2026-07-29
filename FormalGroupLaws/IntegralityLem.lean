@@ -1370,7 +1370,7 @@ def FormalGroup.InvAdd_RecurFun_Aux : FormalGroup K where
     rw [subst_add has_subst₁, eq_aux₁, PowerSeries.toMvPowerSeries_val _ has_subst₁,
       Matrix.cons_val_one, Matrix.cons_val_zero, subst_add has_subst₂,
       PowerSeries.toMvPowerSeries_val _ has_subst₂, Matrix.cons_val_zero, eq_aux₂]
-    simpa [PowerSeries.toMvPowerSeries_apply] using add_assoc _ _ _
+    simpa [PowerSeries.toMvPowerSeries_apply] using _root_.add_assoc _ _ _
 
 
 instance : (FormalGroup.InvAdd_RecurFun_Aux ht hq σ s hg hg_unit).IsComm  where
