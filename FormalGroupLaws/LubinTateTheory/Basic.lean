@@ -537,6 +537,33 @@ lemma pointSMul_add_scalar (a b : 𝒪[K]) (x : Point f L) :
   funext i
   fin_cases i <;> simp
 
+/-- `smul_add` ← (8): `[a]_f` is a formal group homomorphism, so preserves the group law. -/
+lemma pointSMul_smul_add (a : 𝒪[K]) (x y : Point f L) :
+    pointSMul f L a (x + y) = pointSMul f L a x + pointSMul f L a y := by
+  letI : UniformSpace 𝒪[K] := ⊥
+  exact (SMul f f a).applyPoint_add x y
+
+/-- `smul_zero` ← `applyPoint_zero`. -/
+lemma pointSMul_smul_zero (a : 𝒪[K]) : pointSMul f L a (0 : Point f L) = 0 := by
+  letI : UniformSpace 𝒪[K] := ⊥
+  exact (SMul f f a).applyPoint_zero
+
+/-- `mul_smul` ← (9): `[a]_f ∘ [b]_f = [ab]_f` (`SMul_tower`). -/
+lemma pointSMul_mul (a b : 𝒪[K]) (x : Point f L) :
+    pointSMul f L (a * b) x = pointSMul f L a (pointSMul f L b x) := by
+  apply Subtype.ext
+  letI : UniformSpace 𝒪[K] := ⊥
+  have hb : MvPowerSeries.HasEval (fun _ : Unit ↦ x.val) := (formalGroup f).hasEval_point_single x
+  have hsb : MvPowerSeries.HasSubst (fun _ : Unit ↦ (SMul f f b).toPowerSeries) :=
+    MvPowerSeries.hasSubst_of_constantCoeff_zero (fun _ ↦ (SMul f f b).zero_constantCoeff)
+  show ((SMul f f (a * b)).applyPoint x).val = ((SMul f f a).applyPoint (pointSMul f L b x)).val
+  rw [(SMul f f (a * b)).applyPoint_val_eq_eval₂ x,
+    ← SMul_tower (f := f) (g := f) (h := f) (a := a) (b := b), PowerSeries.subst_def,
+    MvPowerSeries.eval₂_subst hsb hb, (SMul f f a).applyPoint_val_eq_eval₂ (pointSMul f L b x)]
+  congr 1
+  funext _
+  exact ((SMul f f b).applyPoint_val_eq_eval₂ x).symm
+
 /-- **Equations (12)(13)**: `F(𝓂[L]) = M_f(L)` is an `𝒪[K]`-module, with addition `x + y =
 F_f(x, y)` (inherited from `FormalGroup.Point`, eqn (12)) and scalar action `a · x = [a]_f(x)`
 (eqn (13)). The module axioms are Theorem 1's identities: `one_smul` ← (11) `[1]_f = id`,
@@ -545,58 +572,11 @@ F_f(x, y)` (inherited from `FormalGroup.Point`, eqn (12)) and scalar action `a �
 noncomputable instance instModulePoint : Module 𝒪[K] (Point f L) where
   smul := pointSMul f L
   one_smul := pointSMul_one f L
-  mul_smul := sorry
-  smul_zero := sorry
-  smul_add := sorry
+  mul_smul := pointSMul_mul f L
+  smul_zero := pointSMul_smul_zero f L
+  smul_add := pointSMul_smul_add f L
   add_smul := pointSMul_add_scalar f L
   zero_smul := pointSMul_zero_scalar f L
-
-/-- The action of `σ ∈ Gal(L/K)` on `F(𝓂[L])` by the underlying Galois action on `𝒪[L]`
-(well-defined: `σ` preserves the valuation, so maps `𝓂[L] → 𝓂[L]`, and fixes the `𝒪[K]`-coefficients
-of `F_f` and of `[a]_f`, so it is an `𝒪[K]`-module automorphism). Scaffolding. -/
-def pointGaloisSMul (σ : L ≃ₐ[K] L) (x : Point f L) : Point f L := sorry
-
-/-- `Λ_{f,m}`: the `π^m`-torsion `𝒪[K]`-submodule of `M_f(L)` (Lubin–Tate torsion of level `m`),
-i.e. `{x | [π^m]_f(x) = 0}`. -/
-def torsion (m : ℕ) : Submodule 𝒪[K] (Point f L) :=
-  LinearMap.ker (LinearMap.lsmul 𝒪[K] (Point f L) ((π : 𝒪[K]) ^ m))
-
-/-- `Λ_f = ⋃ₘ Λ_{f,m}`: all Lubin–Tate torsion points. -/
-def torsionAll : Submodule 𝒪[K] (Point f L) := ⨆ m, torsion f L m
-
-/-! #### Theorem 2 (Lubin–Tate 1965), split into parts (a)–(f)
-
-Statements only (`sorry` proofs). Caveat on the domain: in the paper parts (a), (c), (e), (f) live
-over the separable closure `k_s` (resp. the tower `L_{π,m}`, `L_π = k(Λ_f)`); here they are phrased
-over one Galois extension `L/K` taken large enough to contain the relevant torsion. Modelling
-`M_f(k_s)`/`L_π` and the inverse-limit `G_π` faithfully needs extra (non-complete) infrastructure. -/
-
-/-- **Theorem 2(a)**: the `𝒪[K]`-module `M_f(k_s)` is divisible — every nonzero `a ∈ 𝒪[K]` acts
-surjectively. (Faithful over the separable closure.) -/
-theorem theorem2_divisible (a : 𝒪[K]) (ha : a ≠ 0) :
-    Function.Surjective (fun x : Point f L => a • x) := sorry
-
-/-- **Theorem 2(b)**: `Λ_{f,m} ≅ A/π^m A` as `𝒪[K]`-modules. -/
-theorem theorem2_torsion_iso (m : ℕ) :
-    Nonempty (torsion f L m ≃ₗ[𝒪[K]] 𝒪[K] ⧸ Ideal.span {(π : 𝒪[K]) ^ m}) := sorry
-
-/-- **Theorem 2(c)**: the full torsion `Λ_f ≅ k/A = K/𝒪[K]` as `𝒪[K]`-modules. -/
-theorem theorem2_torsionAll_iso :
-    Nonempty (torsionAll f L ≃ₗ[𝒪[K]] K ⧸ LinearMap.range (Algebra.linearMap 𝒪[K] K)) := sorry
-
-/-- **Theorem 2(d)**: each `τ = σ ∈ Gal(L/K)` acts on the torsion `Λ_f` as a unique unit
-`u ∈ A^×`: `τ·λ = [u]_f(λ) = u · λ` for all `λ ∈ Λ_f`. -/
-theorem theorem2_galois_isScalar (σ : L ≃ₐ[K] L) :
-    ∃! u : (𝒪[K])ˣ, ∀ x ∈ torsionAll f L, pointGaloisSMul f L σ x = (u : 𝒪[K]) • x := sorry
-
-/-- **Theorem 2(e)**: the map `τ ↦ u` of (d) is a group isomorphism `Gal(L_π/K) ≅ A^×`
-(with `G_{π,m} ↔ U/(1 + π^m A)`). Phrased for `L = L_π = k(Λ_f)`. -/
-theorem theorem2_recip_iso :
-    Nonempty ((L ≃ₐ[K] L) ≃* (𝒪[K])ˣ) := sorry
-
-/-- **Theorem 2(f)**: `π` is a norm from `L_{π,m}/k` — there is `y ∈ L` with `N_{L/K}(y) = π`. -/
-theorem theorem2_pi_isNorm :
-    ∃ y : L, Algebra.norm K y = ((π : 𝒪[K]) : K) := sorry
 
 end Extension
 

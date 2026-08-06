@@ -6,11 +6,14 @@ public import FormalGroupLaws.Basic
 public import FormalGroupLaws.BasicLem
 public import FormalGroupLaws.CommThm
 public import FormalGroupLaws.ForMathlib.MvPowerSeries
+public import FormalGroupLaws.ForMathlib.ValuationIntegersExtension
 public import FormalGroupLaws.GroupStructure
 public import FormalGroupLaws.Height
 public import FormalGroupLaws.IntegralityLem
 public import FormalGroupLaws.LubinTateTheory.Basic
 public import FormalGroupLaws.LubinTateTheory.ConstructiveLem
+public import FormalGroupLaws.LubinTateTheory.Reciprocity
+public import FormalGroupLaws.LubinTateTheory.Theorem2
 public import FormalGroupLaws.LubinTateTheory.TruncTotalDegLem
 public import FormalGroupLaws.LubinTateTheory.lubin_test
 public import FormalGroupLaws.MvPowerSeries

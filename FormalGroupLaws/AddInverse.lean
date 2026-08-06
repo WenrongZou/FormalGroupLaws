@@ -417,6 +417,17 @@ lemma _root_.FormalGroup.FormalGroupHom.applyPoint_add [UniformSpace R] [Discret
             funext _
             simp [MvPowerSeries.eval₂_X]
 
+/-- A formal group homomorphism sends `0` to `0`; consequence of `applyPoint_add` and the group
+structure. -/
+lemma _root_.FormalGroup.FormalGroupHom.applyPoint_zero [UniformSpace R] [DiscreteUniformity R]
+    {F G : FormalGroup R} (φ : FormalGroupHom F G) : φ.applyPoint (0 : F.Point S) = 0 := by
+  have h := φ.applyPoint_add (0 : F.Point S) 0
+  rw [_root_.add_zero] at h
+  have h2 : φ.applyPoint (0 : F.Point S) + φ.applyPoint (0 : F.Point S)
+      = φ.applyPoint (0 : F.Point S) + (0 : G.Point S) := by
+    rw [_root_.add_zero]; exact h.symm
+  exact add_left_cancel h2
+
 end Point
 
 end FormalGroup
