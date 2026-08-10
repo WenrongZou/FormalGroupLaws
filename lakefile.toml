@@ -7,15 +7,15 @@ defaultTargets = ["FormalGroupLaws"]
 pp.unicode.fun = true # pretty-prints `fun a ↦ b`
 autoImplicit = false
 
-[[require]]
-name = "mathlib"
-scope = "leanprover-community"
-
 # Verso blueprint for the Lubin–Tate part of the project (not part of the default target).
 [[require]]
 name = "VersoBlueprint"
 git = "https://github.com/leanprover/verso-blueprint"
 rev = "v4.30.0"
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
 
 [[lean_lib]]
 name = "FormalGroupLaws"
