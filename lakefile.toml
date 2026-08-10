@@ -11,5 +11,19 @@ autoImplicit = false
 name = "mathlib"
 scope = "leanprover-community"
 
+# Verso blueprint for the Lubin–Tate part of the project (not part of the default target).
+[[require]]
+name = "VersoBlueprint"
+git = "https://github.com/leanprover/verso-blueprint"
+rev = "v4.30.0"
+
 [[lean_lib]]
 name = "FormalGroupLaws"
+
+[[lean_lib]]
+name = "Blueprint"
+
+[[lean_exe]]
+name = "blueprint-gen"
+root = "BlueprintMain"
+supportInterpreter = true
