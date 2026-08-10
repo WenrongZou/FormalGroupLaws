@@ -6,6 +6,7 @@ public import FormalGroupLaws.Basic
 public import FormalGroupLaws.BasicLem
 public import FormalGroupLaws.CommThm
 public import FormalGroupLaws.ForMathlib.MvPowerSeries
+public import FormalGroupLaws.ForMathlib.PadicValuativeRel
 public import FormalGroupLaws.ForMathlib.ValuationIntegersExtension
 public import FormalGroupLaws.GroupStructure
 public import FormalGroupLaws.Height
