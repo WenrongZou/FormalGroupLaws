@@ -48,21 +48,9 @@ name_power_vars Y₀, Y₁, Y₂ over T
 
 def FormalGroup.toSubring (F : FormalGroup R) (hF : ∀ n, F.toPowerSeries n ∈ T) : FormalGroup T where
   toPowerSeries := F.toPowerSeries.toSubring _ hF
-  zero_constantCoeff := by
-    rw [← @coeff_zero_eq_constantCoeff_apply]
-    have aux : (coeff 0) (F.toPowerSeries.toSubring T hF) = (0 : R) := by
-      rw [coeff_toSubring, coeff_zero_eq_constantCoeff, F.zero_constantCoeff]
-    norm_cast at aux
-  lin_coeff_X := by
-    have aux : (coeff (Finsupp.single 0 1)) (F.toPowerSeries.toSubring T hF) = (1 : R) := by
-      rw [coeff_toSubring]
-      simp [F.lin_coeff_X]
-    norm_cast at aux
-  lin_coeff_Y:= by
-    have aux : (coeff (Finsupp.single 1 1)) (F.toPowerSeries.toSubring T hF) = (1 : R) := by
-      rw [coeff_toSubring]
-      simp [F.lin_coeff_Y]
-    norm_cast at aux
+  zero_constantCoeff := Subtype.ext F.zero_constantCoeff
+  lin_coeff_X := Subtype.ext F.lin_coeff_X
+  lin_coeff_Y := Subtype.ext F.lin_coeff_Y
   assoc := by
     sorry
     -- have coeff_mem_aux (s : Fin 3): ∀ n, (X s (R := R)) n ∈ T := by
@@ -204,7 +192,7 @@ open Finset in
 lemma MvPowerSeries.HasSum.increase_order {x : ℕ → MvPowerSeries σ R}
     [TopologicalSpace R] (hx : ∀ n, n ≤ (x n).order) :
     HasSum x (fun n => ∑ i ∈ Finset.range (n.degree + 1), ((x i).coeff n)) := by
-  rw [HasSum, (MvPowerSeries.WithPiTopology.tendsto_iff_coeff_tendsto _ _ _)]
+  refine (MvPowerSeries.WithPiTopology.tendsto_iff_coeff_tendsto _ _ _).mpr ?_
   intro d
   simp only [map_sum, SummationFilter.unconditional_filter]
   refine tendsto_atTop_nhds.mpr fun U hU₁ Uopen => by

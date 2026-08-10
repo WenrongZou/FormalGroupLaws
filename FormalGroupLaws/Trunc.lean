@@ -212,12 +212,14 @@ theorem trunc'_of_succ (f : PowerSeries R) (n : ℕ) :
 lemma trunc'_of_succ_mk (f : ℕ → R) (n : ℕ) :
     trunc' (n + 1) (mk f) = trunc'
     n (mk f) + (Polynomial.C (f (n + 1))) * (Polynomial.X) ^ (n + 1) := by
-  unfold trunc' truncFun'
   have finset_aux : Finset.Iic (n + 1) = insert (n + 1) (Finset.Iic (n)) := by
     refine (Finset.erase_eq_iff_eq_insert ?_ ?_).mp ?_
     all_goals simp
     exact rfl
-  simp [finset_aux, sum_insert, Polynomial.C_mul_X_pow_eq_monomial, add_comm]
+  have hnot : (n + 1) ∉ Finset.Iic n := by simp
+  simp only [trunc', truncFun', AddMonoidHom.coe_mk, ZeroHom.coe_mk, finset_aux,
+    Finset.sum_insert hnot, coeff_mk, Polynomial.C_mul_X_pow_eq_monomial]
+  rw [add_comm]
 
 
 section TruncLem
@@ -228,7 +230,7 @@ lemma _root_.MvPowerSeries.HasSubst.trunc_lt (ha : MvPowerSeries.HasSubst a) (hx
     MvPowerSeries.HasSubst (fun i => (PowerSeries.trunc (x i) (a i) : PowerSeries R)) where
   const_coeff s := by
     rw [← constantCoeff_eq, Polynomial.constantCoeff_coe, coeff_trunc, if_pos (by linarith [hx s])]
-    simpa using ha.const_coeff s
+    simpa [PowerSeries.constantCoeff_eq] using ha.const_coeff s
   coeff_zero d :=
     Set.Finite.subset (ha.coeff_zero d) fun s hs => by
       by_contra! hc

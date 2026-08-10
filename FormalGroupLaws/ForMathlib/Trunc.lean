@@ -16,34 +16,9 @@ variable {n m : ℕ} (p : MvPowerSeries σ R) [Finite σ] {x : σ →₀ ℕ}
 
 open Finset
 
-theorem coeff_truncTotal_eq_ite :
-    (truncTotal n p).coeff x = if x.degree < n then p.coeff x else 0 := by
-  by_cases h : x.degree < n
-  · rw [if_pos h, coeff_truncTotal _ h]
-  · rw [if_neg h, coeff_truncTotal_eq_zero _ (not_lt.mp h)]
-
-theorem constantCoeff_truncTotal_eq_ite :
-    (truncTotal n p).constantCoeff = if 0 < n then p.constantCoeff else 0 := by
-  simp [MvPolynomial.constantCoeff_eq, coeff_truncTotal_eq_ite]
-
-lemma coeff_truncTotal_pow (h : x.degree < n) :
-    ((p.truncTotal n ^ m)).coeff x = (p ^ m).coeff x := by
-  classical
-  induction m using Nat.caseStrongRecOn generalizing x with
-  | zero => grind [coeff_one, MvPolynomial.coeff_one]
-  | ind k ih =>
-    simp_rw [Nat.succ_eq_add_one, pow_add, pow_one, MvPolynomial.coeff_mul, coeff_mul]
-    congr! 2 with _ _
-    · exact ih _ k.le_refl (by grind [mem_antidiagonal])
-    · exact coeff_truncTotal _ (by grind [mem_antidiagonal])
-
-lemma truncTotal_pow_eq_truncTotal_truncTotal_pow :
-    (p ^ m).truncTotal n = ((p.truncTotal n).toMvPowerSeries ^ m).truncTotal n := by
-  ext d
-  by_cases hd : d.degree < n
-  · simp_rw [coeff_truncTotal _ hd]
-    exact_mod_cast (coeff_truncTotal_pow _ hd).symm
-  simp_rw [coeff_truncTotal_eq_zero _ (not_lt.mp hd)]
+-- `coeff_truncTotal_eq_ite`, `constantCoeff_truncTotal_eq_ite`, `coeff_truncTotal_pow` and
+-- `truncTotal_pow_eq_truncTotal_truncTotal_pow` are now in mathlib
+-- (`Mathlib.RingTheory.MvPowerSeries.Trunc`).
 
 theorem truncTotal_zero {f : MvPowerSeries σ R} : f.truncTotal 0 = 0 := by
   ext n
@@ -75,10 +50,7 @@ lemma truncTotal_X_of_lt {i : σ} (hn : 1 < n) : (X i (R := R)).truncTotal n = M
     intro _ h
     exact (hd h).elim
 
-theorem truncTotal_eq_sum :
-    p.truncTotal n = ∑ i ∈ range n, p.homogeneousComponent i := by
-  ext d
-  simp [coeff_homogeneousComponent, coeff_truncTotal_eq_ite]
+-- `truncTotal_eq_sum` is now in mathlib (`Mathlib.RingTheory.MvPowerSeries.Trunc`).
 
 theorem truncTotal_succ_eq : p.truncTotal n.succ =
     p.truncTotal n + p.homogeneousComponent n := by
@@ -165,119 +137,25 @@ lemma _root_.FormalGroup.truncTotal_two {F : FormalGroup R} :
 
 end
 
-lemma HasSubst.truncTotal_toMvPowerSeries {a : σ → MvPowerSeries τ S} {x : σ → ℕ} [Finite τ] (ha : HasSubst a) :
-    HasSubst (fun i ↦ ((a i).truncTotal (x i)).toMvPowerSeries) where
-  const_coeff i := by
-    rw [← coeff_zero_eq_constantCoeff_apply, MvPolynomial.coeff_coe,
-      ← MvPolynomial.constantCoeff_eq, constantCoeff_truncTotal_eq_ite]
-    split_ifs <;> simp [ha.const_coeff i]
-  coeff_zero d :=
-    (ha.coeff_zero d).subset fun i => by contrapose; simp +contextual [coeff_truncTotal_eq_ite]
+-- The `truncTotal`/`subst` interaction lemmas below are now in mathlib
+-- (`Mathlib.RingTheory.MvPowerSeries.Substitution`), under new names. We keep the old names as
+-- aliases so that the rest of this project is unaffected.
 
-section truncTotal
+alias HasSubst.truncTotal_toMvPowerSeries := HasSubst.truncTotal
 
-open Finset
+alias truncTotal_subst_eq_truncTotal_right_of_le :=
+  truncTotal_subst_eq_truncTotal_subst_truncTotal_of_le
 
-variable {f : MvPowerSeries σ R} [Finite τ] {x : σ → ℕ} {k : ℕ} {a : σ → MvPowerSeries τ S}
-  [Algebra R S]
+alias truncTotal_subst_eq_subst_sum := truncTotal_subst_eq_truncTotal_subst_sum
 
-theorem truncTotal_subst_eq_truncTotal_right_of_le (ha : HasSubst a) (hx : ∀ i, k ≤ x i) :
-    (f.subst a).truncTotal k = (f.subst
-      fun i ↦ ((a i).truncTotal (x i)).toMvPowerSeries).truncTotal k := by
-  classical
-  ext d
-  by_cases hd : d.degree < k
-  · rw [coeff_truncTotal _ hd, coeff_truncTotal _ hd, coeff_subst ha, coeff_subst, finsum_congr]
-    · intro n
-      congr! 1
-      rw [Finsupp.prod, Finsupp.prod, coeff_prod, coeff_prod]
-      congr! 2 with l hl i hi
-      obtain ⟨hl₁, hl₂⟩ := mem_finsuppAntidiag.mp hl
-      have : (l i).degree ≤ d.degree := by
-        rw [← hl₁, (n.support.sum l).degree_apply, Finsupp.degree_apply]
-        refine .trans (sum_le_sum_of_subset fun t ht => ?_) (sum_le_sum fun t ht => ?_)
-        · have := DFunLike.congr_fun hl₁ t
-          by_contra hc
-          simp only [Finsupp.coe_finsetSum, sum_apply] at this
-          simp_all
-        · rw [sum_apply']
-          convert single_le_sum_of_canonicallyOrdered hi (M := ℕ)
-          rfl
-      exact_mod_cast (coeff_truncTotal_pow _ (by nlinarith [hx i])).symm
-    · exact ha.truncTotal_toMvPowerSeries
-  simp_rw [coeff_truncTotal_eq_zero _ (not_lt.mp hd)]
+alias truncTotal_subst_eq_sum_subst := truncTotal_subst_eq_truncTotal_sum_subst
 
-theorem truncTotal_subst_eq_subst_sum (ha : HasSubst a) (ha₁ : ∀ i, (a i).constantCoeff = 0) :
-    truncTotal k (f.subst a) =
-      ((∑ i ∈ range k, (f.homogeneousComponent i)).subst a).truncTotal k := by
-  ext d
-  by_cases hd : d.degree < k
-  · simp_rw [coeff_truncTotal _ hd, coeff_subst ha]
-    obtain h1 := coeff_subst_finite ha f d
-    obtain h2 := coeff_subst_finite ha (∑ i ∈ range k, (homogeneousComponent i) f) d
-    rw [finsum_eq_sum _ h1, finsum_eq_sum _ h2]
-    have : h2.toFinset ⊆ h1.toFinset := by simp +contextual [coeff_homogeneousComponent]
-    have aux {n : σ →₀ ℕ} : coeff d (n.prod fun s e ↦ a s ^ e) ≠ 0 → n.degree ≤ d.degree := by
-      contrapose!
-      intro hc
-      rw [Finsupp.prod]
-      refine coeff_of_lt_order (lt_of_lt_of_le (Nat.cast_lt.mpr hc)
-        (.trans ?_ (le_order_prod _ n.support)))
-      exact_mod_cast sum_le_sum fun i hi => le_order_pow_of_constantCoeff_eq_zero _ (ha₁ i)
-    rw [← Finset.sum_subset this]
-    · congr! 2 with n hn
-      simp only [map_sum, coeff_homogeneousComponent, sum_ite_eq, mem_range, left_eq_ite_iff,
-        not_lt]
-      have : n.degree ≤ d.degree := by
-        simp only [map_sum, Set.Finite.mem_toFinset, Function.mem_support, ne_eq] at hn
-        exact aux (right_ne_zero_of_smul hn)
-      intro h
-      nlinarith
-    · simp +contextual only [Set.Finite.mem_toFinset, Function.mem_support, ne_eq, map_sum,
-        coeff_homogeneousComponent, sum_ite_eq, mem_range, ite_smul, zero_smul, ite_eq_right_iff,
-        imp_false, not_lt, not_le]
-      intro x hx
-      nlinarith [aux (right_ne_zero_of_smul hx)]
-  simp_rw [coeff_truncTotal_eq_zero _ (not_lt.mp hd)]
+alias truncTotal_subst_eq_truncTotal_left := truncTotal_subst_eq_truncTotal_truncTotal_subst
 
-theorem truncTotal_subst_eq_sum_subst (ha : HasSubst a) (ha₁ : ∀ i, (a i).constantCoeff = 0) :
-    truncTotal k (f.subst a) =
-      (∑ i ∈ range k, (f.homogeneousComponent i).subst a).truncTotal k := by
-  rw [truncTotal_subst_eq_subst_sum ha ha₁, ← substAlgHom_apply ha, map_sum]
-  simp
+alias truncTotal_subst_eq_sum_subst_of_le :=
+  truncTotal_subst_eq_truncTotal_sum_subst_truncTotal_of_le
 
-theorem truncTotal_subst_eq_truncTotal_left [Finite σ] (h : ∀ i, (a i).constantCoeff = 0) :
-    truncTotal k (f.subst a) = ((f.truncTotal k).toMvPowerSeries.subst a).truncTotal k := by
-  rw [truncTotal_subst_eq_subst_sum (hasSubst_of_constantCoeff_zero h) h, truncTotal_eq_sum]
-
-theorem truncTotal_subst_eq_sum_subst_of_le (ha : HasSubst a) (h : ∀ i, (a i).constantCoeff = 0)
-    (hx : ∀ i, k ≤ x i) :
-    truncTotal k (f.subst a) = (∑ i ∈ range k, (f.homogeneousComponent i).subst
-      (fun i ↦ ((a i).truncTotal (x i)).toMvPowerSeries)).truncTotal k := by
-  rw [truncTotal_subst_eq_truncTotal_right_of_le ha hx]
-  exact truncTotal_subst_eq_sum_subst ha.truncTotal_toMvPowerSeries fun i => by
-    rw [← coeff_zero_eq_constantCoeff_apply, MvPolynomial.coeff_coe,
-      ← MvPolynomial.constantCoeff_eq, constantCoeff_truncTotal_eq_ite, h i, ite_self]
-
-theorem truncTotal_subst_of_le [Finite σ] (h : ∀ i, (a i).constantCoeff = 0) (hx : ∀ i, k ≤ x i) :
-    truncTotal k (f.subst a) = ((f.truncTotal k).toMvPowerSeries.subst
-      (fun i ↦ ((a i).truncTotal (x i)).toMvPowerSeries)).truncTotal k := by
-  rw [truncTotal_subst_eq_sum_subst_of_le (hasSubst_of_constantCoeff_zero h) h hx,
-    truncTotal_eq_sum, ← substAlgHom_apply
-      (hasSubst_of_constantCoeff_zero h).truncTotal_toMvPowerSeries, map_sum]
-  simp
-
-theorem truncTotal_subst [Finite σ] (h : ∀ i, (a i).constantCoeff = 0) :
-    truncTotal k (f.subst a) = ((f.truncTotal k).toMvPowerSeries.subst
-      (fun i ↦ ((a i).truncTotal k).toMvPowerSeries)).truncTotal k :=
-  truncTotal_subst_of_le h fun _ ↦ le_refl k
-
-theorem truncTotal_subst_eq_sum (ha : HasSubst a) (h : ∀ i, (a i).constantCoeff = 0) :
-    truncTotal k (f.subst a) = (∑ i ∈ range k, (f.homogeneousComponent i).subst
-      (fun i ↦ ((a i).truncTotal k).toMvPowerSeries)).truncTotal k :=
-  truncTotal_subst_eq_sum_subst_of_le ha h fun _ ↦ le_refl k
-
-end truncTotal
+alias truncTotal_subst_eq_sum := truncTotal_subst_eq_truncTotal_sum_subst_truncTotal
 
 end MvPowerSeries
 

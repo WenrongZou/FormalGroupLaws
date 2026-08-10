@@ -458,7 +458,7 @@ lemma PowerSeries.aeval_subst_of_hasSubst {g : PowerSeries 𝒪[K]}
     (φ : PowerSeries 𝒪[K]) :
     PowerSeries.aeval hx (φ.subst g) =
       PowerSeries.aeval (hg.hasEval.map (PowerSeries.continuous_aeval hx)) φ := by
-  simpa using MvPowerSeries.aeval_subst_of_hasSubst hg.const (PowerSeries.hasEval_iff.mp hx) φ
+  exact MvPowerSeries.aeval_subst_of_hasSubst hg.const (PowerSeries.hasEval_iff.mp hx) φ
 
 /-! ### `F(𝓂[L])` — points of the Lubin–Tate formal group over an extension `L / K`
 

@@ -54,11 +54,8 @@ open MvPowerSeries Finsupp
 lemma MvPowerSeries.subst_congr {τ : Type*} {f' : MvPowerSeries σ R} {g h : σ → MvPowerSeries τ R} (H : g = h) :
     subst g f' = subst h f' := H ▸ rfl
 
-lemma MvPowerSeries.HasSubst.X_zero {i : σ} : HasSubst ![X i (R := R), 0] :=
-  hasSubst_of_constantCoeff_zero (by simp)
-
-lemma MvPowerSeries.HasSubst.zero_X {i : σ} : HasSubst ![0, X i (R := R)] :=
-  hasSubst_of_constantCoeff_zero (by simp)
+-- `MvPowerSeries.HasSubst.X_zero` and `MvPowerSeries.HasSubst.zero_X` are now in mathlib
+-- (`Mathlib.RingTheory.MvPowerSeries.Substitution`).
 
 lemma MvPowerSeries.IsNilpotent_subst' {a : σ → MvPowerSeries τ S} (ha : HasSubst a)
     {f : MvPowerSeries σ R} (hf : IsNilpotent f.constantCoeff) :
@@ -76,27 +73,11 @@ lemma MvPowerSeries.IsNilpotent_subst' {a : σ → MvPowerSeries τ S} (ha : Has
   exact Commute.isNilpotent_mul_left (Commute.all _ _)
     <| (IsNilpotent.pow_iff_pos (d.mem_support_iff.mp hi)).mpr (ha.const_coeff i)
 
-@[simp]
-lemma PowerSeries.coeff_coeToMvPowerSeries {f : PowerSeries R} (n : ℕ) :
-    MvPowerSeries.coeff (Finsupp.single () n) f = f.coeff n := rfl
-
-lemma PowerSeries.X_apply : PowerSeries.X (R := R) = MvPowerSeries.X () := by rfl
+-- `PowerSeries.coeff_coeToMvPowerSeries`, `PowerSeries.X_apply`,
+-- `MvPowerSeries.subst_zero_of_constantCoeff_zero` and `PowerSeries.subst_zero_of_constantCoeff_zero`
+-- are now in mathlib (`Mathlib.RingTheory.{Mv}PowerSeries.{Basic,Substitution}`).
 
 attribute [simp, grind =] PowerSeries.coeff_X_pow
-
-lemma MvPowerSeries.subst_zero_of_constantCoeff_zero {f : MvPowerSeries σ R} (hf : f.constantCoeff = 0) :
-    f.subst (0 : σ → MvPowerSeries τ S) = 0 := by
-  ext n
-  rw [coeff_subst (by simp [hasSubst_def]), coeff_zero, finsum_eq_zero_of_forall_eq_zero]
-  intro d
-  by_cases hd : d = 0
-  · simp [hd, hf]
-  obtain ⟨i, hi⟩ : d.support.Nonempty := d.support_nonempty_iff.mpr hd
-  simp [Finsupp.prod, Finset.prod_eq_zero hi, coeff_zero, zero_pow <| d.mem_support_iff.mp hi]
-
-theorem PowerSeries.subst_zero_of_constantCoeff_zero {f : PowerSeries R} (hf : f.constantCoeff = 0) :
-    subst (0 : MvPowerSeries τ S) f = 0 :=
-  MvPowerSeries.subst_zero_of_constantCoeff_zero hf
 
 /-- Given a PowerSeries `f'` and two MvPowerSeries `f₁, f₂`, if `f₁ = f₂`,
   then `PowerSeries.subst f₁ f' = PowerSeries.subst f₂ f'`. -/
@@ -327,9 +308,9 @@ variable (F : FormalGroup R)
 /-- An abbreviation of $F(X,0)$ for a formal group $F$. -/
 abbrev Xzero : PowerSeries R := subst ![PowerSeries.X, 0] F.toPowerSeries
 
-lemma constantCoeff_Xzero : F.Xzero.constantCoeff = 0 := by
-  simp [PowerSeries.constantCoeff, Xzero, PowerSeries.X, MvPowerSeries.constantCoeff_subst_eq_zero
-    HasSubst.X_zero _ F.zero_constantCoeff]
+lemma constantCoeff_Xzero : F.Xzero.constantCoeff = 0 :=
+  MvPowerSeries.constantCoeff_subst_eq_zero HasSubst.X_zero
+    (fun i => by fin_cases i <;> simp) F.zero_constantCoeff
 
 @[simp]
 lemma coeff_one_Xzero : F.Xzero.coeff 1 = 1 := by
@@ -360,10 +341,12 @@ lemma Xzero_subst_Xzero : F.Xzero.subst F.Xzero = F.Xzero := by
         · simp [← PowerSeries.subst_def, ← PowerSeries.coe_substAlgHom this]
       · exact HasSubst.X_zero
     _ = _ := by
-      have : ![0, 0] = (0 : Fin 2 → PowerSeries R) := by
+      have h₀₀ : ![0, 0] = (0 : Fin 2 → PowerSeries R) := by
         ext x : 1; fin_cases x <;> rfl
-      simp [F.assoc', this, subst_zero_of_constantCoeff_zero F.zero_constantCoeff,
-        PowerSeries.HasSubst]
+      have hzero : F.toPowerSeries.subst ![(0 : PowerSeries R), 0] = 0 := by
+        rw [h₀₀, subst_zero_of_constantCoeff_zero F.zero_constantCoeff]
+      rw [F.assoc' PowerSeries.HasSubst.X' PowerSeries.HasSubst.zero' PowerSeries.HasSubst.zero',
+        hzero]
 
 lemma Xzero_eq_X : F.Xzero = PowerSeries.X := by
   haveI : Invertible (F.Xzero.coeff 1) := (coeff_one_Xzero F) ▸ invertibleOne
@@ -379,9 +362,9 @@ lemma Xzero_eq_X : F.Xzero = PowerSeries.X := by
 /-- An abbreviation of $F(0,X)$ for a formal group $F$. -/
 abbrev zeroX : PowerSeries R := subst ![0, PowerSeries.X] F.toPowerSeries
 
-lemma constantCoeff_zeroX : F.zeroX.constantCoeff = 0 := by
-  simp [PowerSeries.constantCoeff, zeroX, PowerSeries.X, MvPowerSeries.constantCoeff_subst_eq_zero
-    HasSubst.zero_X _ F.zero_constantCoeff]
+lemma constantCoeff_zeroX : F.zeroX.constantCoeff = 0 :=
+  MvPowerSeries.constantCoeff_subst_eq_zero HasSubst.zero_X
+    (fun i => by fin_cases i <;> simp) F.zero_constantCoeff
 
 @[simp]
 lemma coeff_one_zeroX : F.zeroX.coeff 1 = 1 := by
@@ -411,9 +394,11 @@ lemma zeroX_subst_zeroX : F.zeroX.subst F.zeroX = F.zeroX := by
         · simp [← PowerSeries.subst_def, PowerSeries.subst_X this]
       · exact HasSubst.zero_X
     _ = _ := by
-      have : ![0, 0] = (0 : Fin 2 → PowerSeries R) := by ext x : 1; fin_cases x <;> rfl
-      simp [← F.assoc', this, subst_zero_of_constantCoeff_zero F.zero_constantCoeff,
-        PowerSeries.HasSubst]
+      have h₀₀ : ![0, 0] = (0 : Fin 2 → PowerSeries R) := by ext x : 1; fin_cases x <;> rfl
+      have hzero : F.toPowerSeries.subst ![(0 : PowerSeries R), 0] = 0 := by
+        rw [h₀₀, subst_zero_of_constantCoeff_zero F.zero_constantCoeff]
+      rw [← F.assoc' PowerSeries.HasSubst.zero' PowerSeries.HasSubst.zero'
+        PowerSeries.HasSubst.X', hzero]
 
 lemma zeroX_eq_X : F.zeroX = PowerSeries.X := by
   haveI : Invertible (F.zeroX.coeff 1) := (coeff_one_zeroX F) ▸ invertibleOne
@@ -543,7 +528,12 @@ instance : AddMonoid (F.Point S) where
     simp only [add_eq_eval₂]
     exact F.add_assoc x.prop y.prop z.prop
 
-instance [F.IsComm] : AddCommMonoid (F.Point S) where
+/-- `F.Point S` also carries an `AddCommGroup` instance (`FormalGroupLaws.AddInverse`), and
+`AddCommGroup.toAddCommMonoid` would then be a second, definitionally equal but syntactically
+different route to `AddCommMonoid (F.Point S)`. Reconciling the two is very expensive for the
+elaborator, so this instance is given a low priority: downstream, `AddCommMonoid` is always taken
+through the `AddCommGroup`, keeping the algebraic hierarchy on `F.Point S` coherent. -/
+instance (priority := 50) [F.IsComm] : AddCommMonoid (F.Point S) where
   add_comm x y := Subtype.ext <| by
     letI : UniformSpace R := ⊥
     simp [add_eq_eval₂, F.add_comm x.prop y.prop]

@@ -191,10 +191,8 @@ lemma coeff_of_subst_of_add_pow (g h : PowerSeries R) (n : ℕ)
           exact lt_of_le_of_ne (hile i hi_in) (hi i hi_in)
         apply prod_congr rfl
         simp [map_add]
-        intro i hile
-        rw [coeff_X_pow, if_neg]
-        simp
-        linarith [hi' i (by simp [hile])]
+        intro i hile hli
+        exact absurd hli (Nat.ne_of_lt (hi' i (by simp [hile])))
       exact sum_congr (by simp) coeff_aux
     rw [eq_aux]; ring
     · refine coeff_subst_finite (HasSubst.of_constantCoeff_zero ?_) h (Finsupp.single () n)
@@ -210,8 +208,8 @@ theorem subst_inv_aux₁ {n : ℕ} :
   induction n with
   | zero =>
     rw [coeff_invFun_zero]
-    have HasSubst_aux : HasSubst (0 : PowerSeries R) := by
-      simp [HasSubst.of_constantCoeff_zero]
+    have HasSubst_aux : HasSubst (0 : PowerSeries R) :=
+      HasSubst.of_constantCoeff_zero (by simp)
     have subst_zero : (subst (0 : PowerSeries R) f) = 0 := by
       refine ext ?_
       intro n

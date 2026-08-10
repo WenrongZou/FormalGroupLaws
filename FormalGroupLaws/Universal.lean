@@ -48,7 +48,7 @@ structure _root_.CategoryTheory.Functor.IsCorepresentedBy
 end
 
 theorem FGL_representable (h : U.IsUniversal) : FGL.IsCorepresentedBy U (X := of R) := by
-  rw [CategoryTheory.Functor.isCorepresentedBy_iff]
+  constructor
   intro Y
   rw [Function.Bijective, Function.Injective, Function.Surjective]
   constructor

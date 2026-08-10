@@ -124,7 +124,8 @@ lemma FormalGroupHom.exists_coeff_ne_zero_of_ne_zero {f : FormalGroupHom F G}
     exact ne_zero this
   -- have : ∀ i ∈ Icc 1 (m - 1), m.choose i ≡ 0 [MOD p] := by
   --   simp +contextual [dvd_aux, Nat.modEq_zero_iff_dvd]
-  obtain this := Choose.eq_pow_multiplicity_of_choose_modEq_zero_nat (hp := ⟨hp⟩) m_pos
+  have : Fact (Nat.Prime p) := ⟨hp⟩
+  obtain this := Choose.eq_pow_multiplicity_of_choose_modEq_zero_nat (p := p) m_pos
     (by simp +contextual [dvd_aux, Nat.modEq_zero_iff_dvd])
   exact ⟨_, this ▸ ne_zero⟩
 

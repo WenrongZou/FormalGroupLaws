@@ -306,7 +306,7 @@ lemma ideal_pow_mem {I : Ideal R} {r : ℕ} {a : K} : (∀ b ∈ I^r, a * b ∈ 
   · intro m hm n hn
     rw [Subring.coe_mul, ← mul_assoc]
     use ⟨a * ↑m * n, Subring.mul_mem R (h m hm) (SetLike.coe_mem n)⟩
-    simpa using Ideal.mul_mem_left I (⟨a * ↑m, h _ hm⟩) hn
+    exact ⟨Ideal.mul_mem_left I (⟨a * ↑m, h _ hm⟩) hn, rfl⟩
   · intro x y hx hy
     rw [Subring.coe_add, mul_add]
     obtain ⟨x₁, hx₁, hx₂⟩ := hx
@@ -477,8 +477,7 @@ lemma p_pow_mod_p [Finite τ] {G : MvPowerSeries τ R} {l : ℕ} :
     simp [eq_aux₁]
   have eq_σ_pow (a : R) : (iterateFrobenius (↥R ⧸ I) p (t * l)) (φ a) =
     φ (⟨(σ ^ l) a, refine_hs σ hs _ _ ⟩ ) := by
-    simp only [iterateFrobenius, RingHom.coe_mk, powMonoidHom_apply]
-    rw [pow_mul, ← hq]
+    rw [iterateFrobenius_def, pow_mul, ← hq]
     obtain h1 := SModEq.sub_mem.mp <| refinement_a_congr σ hs a_congr l a
     have aux : φ (⟨(σ ^ l) ↑a, refinement_hs σ hs _ _ ⟩ - a ^ q ^ l) = 0 :=
       Ideal.Quotient.eq_zero_iff_mem.mpr h1
@@ -508,8 +507,9 @@ theorem pow_ModEq_aux
     rw [hn₀, pow_zero, mul_zero]
     simp [npowRec, ← coeff_apply, coeff_one]
     ext d
-    rw [coeff_one, coeff_apply]
-    aesop
+    rw [coeff_one]
+    show _ = (if d = 0 then (1 : ↥R) else 0).1
+    split_ifs <;> simp
   obtain h1 := p_pow_mod_p hq σ hs a_congr hp_mem (G := G) (l := l)
   rw [← pow_one I] at h1
   obtain h₂ := congr_pow_mod_add' ht hq hp_mem n (le_refl _) h1
@@ -1061,7 +1061,8 @@ lemma RModEq_aux [UniformSpace K] [T2Space K] [DiscreteUniformity K]
       by_cases hi₀ : i = 0
       · have aux : (MvPowerSeries.coeff n) ((MvPowerSeries.map (1 : K →+* K)) F ^ b) -
           (MvPowerSeries.coeff n) (F ^ b) = 0 := by
-          simp [MvPowerSeries.map, MvPowerSeries.coeff_apply]
+          rw [show (1 : K →+* K) = RingHom.id K from rfl, MvPowerSeries.map_id]
+          simp
         simp [hi₀, aux]
       · obtain ⟨m, hm⟩ := pow_multiplicity_dvd q b
         /- Here need another version of pow_ModEq. -/
@@ -1069,15 +1070,17 @@ lemma RModEq_aux [UniformSpace K] [T2Space K] [DiscreteUniformity K]
           else 0
         have F₁_mem : ∀ i, MvPowerSeries.coeff i F₁_aux ∈ R := by
           intro i
+          show (if i.degree < k then F.coeff i else 0) ∈ R
           by_cases hi : i.degree < k
-          · simp [F₁_aux, coeff_apply, if_pos hi]
+          · rw [if_pos hi]
             exact h_ind (Finsupp.degree i) hi i rfl
-          · simp [F₁_aux, coeff_apply, if_neg hi]
+          · rw [if_neg hi]
+            exact R.zero_mem
         let F₁ := MvPowerSeries.toSubring F₁_aux R F₁_mem
         have F₁_apply : ∀ d, d.degree < k → MvPowerSeries.coeff d F₁ = F.coeff d := by
           intro d hd
-          simp [F₁, F₁_aux]
-          rw [coeff_apply, if_pos hd]
+          show (if d.degree < k then (MvPowerSeries.coeff d) F else 0) = _
+          rw [if_pos hd]
         obtain ⟨x, hx₁, hx₂⟩ := pow_ModEq ht hq σ hs a_congr hp_mem F₁ i hm n
         have eq_aux₁ : (MvPowerSeries.coeff n) ((MvPowerSeries.map (σ ^ i)) (F.expand (q ^ i)
           (q_pow_neZero hq)) ^ b) = (MvPowerSeries.coeff n) ((MvPowerSeries.map (σ ^ i))
@@ -1085,9 +1088,7 @@ lemma RModEq_aux [UniformSpace K] [T2Space K] [DiscreteUniformity K]
           simp only [MvPowerSeries.map_expand]
           rw [coeff_coe_aux ht hq σ h hi₀ F₁_apply _ (constantCoeff_inv_add_RecurFun ..)]
           · have aux : MvPowerSeries.constantCoeff F₁ = (0 : K) := by
-              unfold F₁ F₁_aux
-              rw [← MvPowerSeries.coeff_zero_eq_constantCoeff, MvPowerSeries.coeff_toSubring,
-                coeff_apply]
+              show (if (0 : Fin 2 →₀ ℕ).degree < k then (MvPowerSeries.coeff 0) F else 0) = 0
               split_ifs
               · rw [MvPowerSeries.coeff_zero_eq_constantCoeff, constantCoeff_inv_add_RecurFun]
               · rfl
@@ -1122,10 +1123,10 @@ lemma RModEq_aux [UniformSpace K] [T2Space K] [DiscreteUniformity K]
             linarith
           obtain h1 := constantCoeff_inv_add_RecurFun ht hq σ s hg hg_unit
           rw [Finset.prod_eq_zero (mem_of_mem_erase ha'₁) _, Finset.prod_eq_zero (mem_of_mem_erase ha'₁)]
-          · simp only [ha'₂, coeff_apply, MvPowerSeries.map_toSubring, map_zero, ite_eq_right_iff, F₁,
-            F₁_aux]
-            rw [← coeff_apply F, MvPowerSeries.coeff_zero_eq_constantCoeff, constantCoeff_inv_add_RecurFun]
-            simp
+          · rw [ha'₂]
+            show (if (0 : Fin 2 →₀ ℕ).degree < k then (MvPowerSeries.coeff 0) F else 0) = 0
+            rw [MvPowerSeries.coeff_zero_eq_constantCoeff, constantCoeff_inv_add_RecurFun,
+              ite_self]
           · rw [ha'₂, MvPowerSeries.coeff_zero_eq_constantCoeff, constantCoeff_inv_add_RecurFun]
         rw [eq_aux₁, eq_aux₂]
         use x
@@ -1240,7 +1241,12 @@ lemma F_coeff_mem_ind [UniformSpace K] [T2Space K] [DiscreteUniformity K]
     ∑ i ∈ h₁.toFinset, if i = 1 then ↑((PowerSeries.coeff 1) g) * (coeff n) F else 0 := by
     by_cases hd : (coeff n) F = 0
     · simp [hd]
-    refine Eq.symm <| sum_eq_single 1 (fun b _ hb' => if_neg hb') (by simp; tauto)
+    refine Eq.symm <| sum_eq_single 1 (fun b _ hb' => if_neg hb') (fun h1 => ?_)
+    by_contra hne
+    refine h1 (Set.Finite.mem_toFinset (hs := h₁) |>.mpr ?_)
+    show (PowerSeries.coeff 1) g • (coeff n) (F ^ 1) ≠ 0
+    rw [pow_one]
+    exact hne
   rw [eq_aux, ←sum_sub_distrib]
   apply Subring.sum_mem R
   intro i hi
@@ -1713,7 +1719,12 @@ lemma G_coeff_mem_ind [UniformSpace K] [T2Space K] [DiscreteUniformity K] {n: �
     ∑ i ∈ h₁.toFinset, if i = 1 then ↑(g.coeff 1) * PowerSeries.coeff n G else 0 := by
     by_cases hd : PowerSeries.coeff n G = 0
     · simp [hd]
-    refine Eq.symm <| sum_eq_single 1 (fun b _ hb' => if_neg hb') (by simp; tauto)
+    refine Eq.symm <| sum_eq_single 1 (fun b _ hb' => if_neg hb') (fun h1 => ?_)
+    by_contra hne
+    refine h1 (Set.Finite.mem_toFinset (hs := h₁) |>.mpr ?_)
+    show (PowerSeries.coeff 1) g • (PowerSeries.coeff n) (G ^ 1) ≠ 0
+    rw [pow_one]
+    exact hne
   rw [eq_aux, ←sum_sub_distrib]
   apply Subring.sum_mem R
   intro i hi

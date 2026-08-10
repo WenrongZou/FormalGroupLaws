@@ -402,10 +402,10 @@ lemma homogeneous_subst_eq_homogeneous {k : ℕ} {F : MvPowerSeries σ 𝒪[K]} 
     (Function.const σ π.val) (F.homogeneousComponent k)]
   have hsupp : ∀ d ∈ (F.homogeneousComponent k).support, d.degree = k := by
     intro d hd
-    contrapose! hd
-    rw [Function.mem_support, not_ne_iff]
+    by_contra hne
+    refine hd ?_
     change coeff d (homogeneousComponent k F) = 0
-    simp [coeff_homogeneousComponent, hd]
+    simp [coeff_homogeneousComponent, hne]
   rw [MvPowerSeries.rescale_homogeneous_eq_smul hsupp]
   ext d
   simp +contextual [coeff_homogeneousComponent]
