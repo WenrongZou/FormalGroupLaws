@@ -54,8 +54,7 @@ instance : ValuativeRel.IsNontrivial ℚ_[p] := by
   have hpp : p.Prime := Fact.out
   rw [ValuativeRel.isNontrivial_iff_isNontrivial (normValuation (p := p))]
   refine ⟨(p : ℚ_[p]), ?_, ?_⟩
-  · simp only [normValuation_apply, ne_eq, nnnorm_eq_zero]
-    exact_mod_cast (Nat.cast_ne_zero (R := ℚ_[p])).mpr hpp.pos.ne'
+  · simp [normValuation_apply, ne_eq, nnnorm_eq_zero, Nat.Prime.ne_zero hpp]
   · have h1 : ‖(p : ℚ_[p])‖₊ < 1 := by
       rw [← NNReal.coe_lt_coe]; simpa using norm_p_lt_one (p := p)
     simpa only [normValuation_apply] using h1.ne
