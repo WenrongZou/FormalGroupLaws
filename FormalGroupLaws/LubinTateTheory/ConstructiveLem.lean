@@ -122,6 +122,10 @@ example {i : σ} : C π.val * X i ∈ 𝓂[K].map C := by
 variable (π) in
 lemma maximalIdeal_eq_span : 𝓂[K] = Ideal.span {π.val} := π.is_generator
 
+lemma maximalIdeal_fg : (𝓂[K] : Ideal 𝒪[K]).FG := by
+  obtain ⟨ϖ⟩ : Nonempty ((valuation K).Uniformizer) := inferInstance
+  exact ⟨({ϖ.val} : Finset 𝒪[K]), by rw [maximalIdeal_eq_span ϖ]; simp⟩
+
 omit [Finite σ] in
 lemma frob_eq {f : MvPowerSeries σ 𝒪[K]} :
     f ^ q ≡ f.expand q card_ne_zero [SMOD 𝓂[K].map C] := by
@@ -133,7 +137,8 @@ lemma frob_eq {f : MvPowerSeries σ 𝒪[K]} :
     exact (RingHom.sub_mem_ker_iff (MvPowerSeries.map φ)).mpr this
   refine SModEq.sub_mem.mpr ?_
   convert this
-  rw [ker_map, IsLocalRing.ker_residue]
+  rw [ker_map_of_FG _ (by rw [IsLocalRing.ker_residue]; exact maximalIdeal_fg),
+    IsLocalRing.ker_residue]
 
 omit [Finite σ] in
 lemma pi_dvd_sub_iff_smod_eq {F G : MvPowerSeries σ 𝒪[K]} :
@@ -160,13 +165,13 @@ lemma pi_dvd_sub {F : MvPowerSeries σ 𝒪[K]} (hF : F.constantCoeff = 0)
     rw [mul_assoc, ← map_mul, Invertible.mul_invOf_self, map_one, mul_one]
     apply (pi_dvd_sub_iff_smod_eq).mpr
     have : PowerSeries.HasSubst F := PowerSeries.HasSubst.of_constantCoeff_zero hF
-    grw [PowerSeries.subst, SModEq.subst_left (f.mod_pi) this.const, ← PowerSeries.subst,
+    grw [PowerSeries.subst, SModEq.subst_left (maximalIdeal_fg) (f.mod_pi) this.const, ← PowerSeries.subst,
       PowerSeries.subst_pow this, PowerSeries.subst_X this, frob_eq, expand, substAlgHom_apply,
       ]
-    refine SModEq.subst_right (hasSubst_of_constantCoeff_zero
+    refine SModEq.subst_right (maximalIdeal_fg) (hasSubst_of_constantCoeff_zero
       <| PowerSeries.constantCoeff_toMvPowerSeries constantCoeff_F)
         (HasSubst.X_pow qK_neZero) fun i => ?_
-    grw [PowerSeries.toMvPowerSeries_apply, PowerSeries.subst, SModEq.subst_left g.mod_pi
+    grw [PowerSeries.toMvPowerSeries_apply, PowerSeries.subst, SModEq.subst_left (maximalIdeal_fg) g.mod_pi
       (PowerSeries.HasSubst.X i).const,
       ← PowerSeries.subst, PowerSeries.subst_pow (PowerSeries.HasSubst.X i),
         PowerSeries.subst_X (PowerSeries.HasSubst.X i)]

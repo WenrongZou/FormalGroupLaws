@@ -219,19 +219,13 @@ theorem isIso_of_isUnit_coeff_one {G₁ G₂ : FormalGroup R} (α : FormalGroupH
   let β : FormalGroupIso G₁ G₂ :=
   {
     toHom := α
-    invHom := by
-      refine
-      {
-      toPowerSeries := g
-      zero_constantCoeff := hg3
-      hom := hom_aux
-      }
-    left_inv := by
+    invHom :=
+      { toPowerSeries := g
+        zero_constantCoeff := hg3
+        hom := hom_aux }
+    left_inv := hg2
 
-      sorry
-
-    right_inv := by
-      sorry
+    right_inv := hg1
   }
   use β
 
@@ -247,9 +241,8 @@ theorem isUnit_coeff_one_of_isIso {G₁ G₂ : FormalGroup R} (α : FormalGroupI
     apply PowerSeries.HasSubst.of_constantCoeff_zero
     rw [←α.invHom.zero_constantCoeff]
     rfl
-  have h₁ : PowerSeries.subst α.invHom.toPowerSeries α.toHom.toPowerSeries = PowerSeries.X (R := R) := by
-    refine (PowerSeries.subst_comp_eq_id_iff α.invHom.toPowerSeries subdomain_b subdomain_a).mp ?_
-    sorry
+  have h₁ : PowerSeries.subst α.invHom.toPowerSeries α.toHom.toPowerSeries = PowerSeries.X (R := R) :=
+    FormalGroupIso.toHom_subst_invHom
   obtain coeff_eq := PowerSeries.ext_iff.mp h₁ 1
   simp at coeff_eq
 
@@ -308,7 +301,14 @@ theorem isUnit_coeff_one_of_isIso {G₁ G₂ : FormalGroup R} (α : FormalGroupI
         simp [coeff_zero]
     rw [supp_aux]
     simp
-  sorry
+  have hone : PowerSeries.coeff 1
+      (PowerSeries.subst α.invHom.toPowerSeries α.toHom.toPowerSeries) = 1 := by
+    rw [h₁]; simp
+  rw [hone] at coeff_eq_mul
+  have hmul : PowerSeries.coeff 1 α.toHom.toPowerSeries
+      * PowerSeries.coeff 1 α.invHom.toPowerSeries = 1 := by
+    simpa using coeff_eq_mul.symm
+  exact ⟨⟨_, _, hmul, by rw [mul_comm]; exact hmul⟩, rfl⟩
   -- rw [coeff_eq] at coeff_eq_mul
   -- unfold IsUnit
   -- let u : Rˣ :=

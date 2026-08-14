@@ -93,7 +93,12 @@ lemma zero_of_coeff_prime_pow_zero :
 lemma FormalGroupHom.exists_coeff_ne_zero_of_ne_zero {f : FormalGroupHom F G}
     (hp : p.Prime) (hf : f.toPowerSeries ≠ 0) : ∃ n, coeff (p ^ n) f.toPowerSeries ≠ 0 := by
   let m := f.toPowerSeries.order.toNat
-  have m_pos : 0 < m := by sorry
+  have m_pos : 0 < m := by
+    have hcoe := PowerSeries.coe_toNat_order hf
+    have h1 : (1 : ℕ∞) ≤ f.toPowerSeries.order :=
+      PowerSeries.one_le_order_iff_constCoeff_eq_zero.mpr f.zero_constantCoeff
+    rw [← hcoe] at h1
+    exact_mod_cast h1
   have : ∀ n < m, f.toPowerSeries.coeff n = 0 := coeff_of_lt_order_toNat
   have eq_aux := f.hom
   have ne_zero : f.toPowerSeries.coeff m ≠ 0 := coeff_order hf

@@ -22,7 +22,16 @@ satisfying the structural hypotheses of the paper: the Galois group of the compo
 modelled as the product $`\mathrm{Gal}(L/k) \times \mathrm{Gal}(T/k)`, which encodes both the
 linear disjointness of $`L_\pi` and $`T` and the field independence asserted by Theorem 3.
 
-:::lemma_ "lemma2" (parent := "reciprocity") (lean := "FormalGroup.LubinTate.lemma2") (uses := "series_set, formal_group, smul_series")
+:::definition "lemma2_hyps" (parent := "reciprocity") (lean := "FormalGroup.LubinTate.IsFrobeniusOfUnramifiedCompletion")
+Everything the proof of Lemma 2 needs about the pair $`(\hat B, \sigma)` is isolated in one
+predicate: $`\sigma - 1` is surjective on the additive group $`\hat B` and on the unit group
+$`\hat B^\times`; the fixed ring of $`\sigma` is exactly $`A`; and $`\sigma` lifts the
+$`q`-power Frobenius of the residue field. The first item is where unramifiedness of $`T` is
+used, the second is what makes the descent step work, and the third is what puts the descended
+series into $`\mathcal{F}_\omega`.
+:::
+
+:::lemma_ "lemma2" (parent := "reciprocity") (lean := "FormalGroup.LubinTate.lemma2") (uses := "series_set, formal_group, smul_series, lemma2_hyps")
 *Lemma 2.* Let $`\pi` and $`\omega = u\pi` ($`u \in A^\times`) be primes of $`A`, and let
 $`f \in \mathcal{F}_\pi`, $`g \in \mathcal{F}_\omega`. There is $`\theta \in \hat B[[X]]` with
 $`\theta(X) \equiv \varepsilon X \pmod{\deg 2}` for a unit $`\varepsilon`, such that
@@ -34,13 +43,172 @@ $$`\theta(F_f(X,Y)) = F_g(\theta(X), \theta(Y)), \tag{17}`
 $$`\theta([a]_f(X)) = [a]_g(\theta(X)) \quad (a \in A). \tag{18}`
 :::
 
-:::proof "lemma2" (uses := "constructive_lemma")
-Solve (16) coefficient by coefficient. The Frobenius twist $`\theta \mapsto \theta^\sigma` is
-surjective on units of $`\hat B` (Lang's lemma / the surjectivity of $`x \mapsto x^{\sigma-1}` on
-$`\hat B^\times`), which produces $`\varepsilon` and then each higher coefficient uniquely.
-Equations (17) and (18) then follow from uniqueness in the constructive lemma
-({bpref "constructive_lemma"}[]) applied over $`\hat B`, since both sides of each identity solve
-the same problem with the same linear part.
+:::proof "lemma2" (uses := "lemma2_theta, lemma2_17, lemma2_18")
+Take the series $`\theta` produced by {bpref "lemma2_theta"}[], which already satisfies (16) and
+conjugates $`[\omega]_f` into $`g`. Then (17) is {bpref "lemma2_17"}[] and (18) is
+{bpref "lemma2_18"}[].
+:::
+
+The construction of $`\theta` is broken into the steps of the paper's proof. Throughout, a
+composition $`p \circ q` of one-variable series is written so that no substitution inverse
+appears: the relation $`h = \varphi^\sigma \circ f \circ \varphi^{-1}` is recorded as
+$`h \circ \varphi = \varphi^\sigma \circ f`.
+
+:::lemma_ "lemma2_eps" (parent := "reciprocity") (lean := "FormalGroup.LubinTate.exists_unit_frob_eq_mul") (uses := "lemma2_hyps")
+*Step 1.* There is a unit $`\varepsilon \in \hat B^\times` with
+$`\varepsilon^\sigma = \varepsilon u`.
+:::
+
+:::proof "lemma2_eps"
+Immediate from the surjectivity of $`\varepsilon \mapsto \varepsilon^{\sigma - 1}` on
+$`\hat B^\times`, applied to the image of $`u`.
+:::
+
+:::lemma_ "lemma2_step" (parent := "reciprocity") (lean := "FormalGroup.LubinTate.exists_trunc_succ_approx") (uses := "lemma2_hyps, lemma2_eps, smul_series")
+*Step 2, inductive step.* If $`\varphi` satisfies (16) modulo degree $`n+1`, it can be corrected,
+without changing its coefficients below degree $`n+1`, so that it satisfies (16) modulo degree
+$`n+2`.
+:::
+
+:::proof "lemma2_step"
+Let $`c` be the coefficient of $`X^{n+1}` in $`\varphi^\sigma - \varphi \circ [u]_f`. By
+surjectivity of $`\sigma - 1` on $`\hat B` choose $`a` with
+$`a - a^\sigma = c/(\varepsilon^\sigma)^{n+1}` and put
+$`\varphi' = \varphi + a\varepsilon^{n+1}X^{n+1}`. Using $`\varepsilon^\sigma = \varepsilon u`,
+the new coefficient of $`X^{n+1}` is
+$`c + a^\sigma(\varepsilon^\sigma)^{n+1} - a\varepsilon^{n+1}u^{n+1}
+= c - (a - a^\sigma)(\varepsilon^\sigma)^{n+1} = 0`.
+:::
+
+:::lemma_ "lemma2_phi" (parent := "reciprocity") (lean := "FormalGroup.LubinTate.exists_series_frob_eq") (uses := "lemma2_step")
+*Step 2, limit.* There is $`\varphi \in \hat B[[X]]` with zero constant term, unit linear
+coefficient, and $`\varphi^\sigma = \varphi \circ [u]_f`.
+:::
+
+:::proof "lemma2_phi"
+Start from $`\varphi_1 = \varepsilon X` and iterate {bpref "lemma2_step"}[]. Each correction only
+changes one coefficient, so the sequence stabilises coefficientwise and its limit satisfies (16)
+exactly.
+:::
+
+:::lemma_ "lemma2_conj" (parent := "reciprocity") (lean := "FormalGroup.LubinTate.exists_conj_series") (uses := "lemma2_phi")
+*Step 3, the conjugate.* There is $`h \in \hat B[[X]]` with
+$`h \circ \varphi = \varphi^\sigma \circ f`, that is
+$`h = \varphi^\sigma \circ f \circ \varphi^{-1}`.
+:::
+
+:::proof "lemma2_conj"
+$`\varphi` has zero constant term and unit linear coefficient, hence a substitution inverse.
+:::
+
+:::lemma_ "lemma2_conj_omega" (parent := "reciprocity") (lean := "FormalGroup.LubinTate.conj_series_comp_eq") (uses := "lemma2_conj, smul_series")
+*Step 3.* That same $`h` satisfies $`h \circ \varphi = \varphi \circ [\omega]_f`.
+:::
+
+:::proof "lemma2_conj_omega"
+Substituting (16) and $`f = [\pi]_f` into $`h \circ \varphi = \varphi^\sigma \circ f` gives
+$`h \circ \varphi = \varphi \circ [u]_f \circ [\pi]_f = \varphi \circ [\omega]_f`.
+:::
+
+:::lemma_ "lemma2_conj_frob" (parent := "reciprocity") (lean := "FormalGroup.LubinTate.frobSeries_conj_series") (uses := "lemma2_conj_omega")
+*Step 3.* $`h` is fixed by $`\sigma`, i.e. $`h^\sigma = h`.
+:::
+
+:::proof "lemma2_conj_frob"
+Apply $`\sigma` to $`h = \varphi \circ [\omega]_f \circ \varphi^{-1}` and use (16) twice:
+$`h^\sigma = \varphi \circ [u]_f \circ [\omega]_f \circ [u^{-1}]_f \circ \varphi^{-1} = h`,
+because $`[\omega]_f` commutes with $`[u]_f`.
+:::
+
+:::lemma_ "lemma2_descent" (parent := "reciprocity") (lean := "FormalGroup.LubinTate.exists_baseChange_eq_of_frobSeries_eq") (uses := "lemma2_hyps")
+*Step 3, descent.* A series over $`\hat B` fixed by $`\sigma` comes from a series over $`A`.
+:::
+
+:::proof "lemma2_descent"
+Coefficientwise: the fixed ring of $`\sigma` on $`\hat B` is $`A`.
+:::
+
+:::lemma_ "lemma2_h_in_F" (parent := "reciprocity") (lean := "FormalGroup.LubinTate.exists_seriesSet_of_conj") (uses := "lemma2_descent, lemma2_conj_omega, series_set")
+*Step 3.* The descended series lies in $`\mathcal{F}_\omega`.
+:::
+
+:::proof "lemma2_h_in_F"
+From $`h = \varphi \circ [\omega]_f \circ \varphi^{-1}` one reads
+$`h(X) \equiv \omega X \pmod{\deg 2}`. For the congruence mod $`\pi`, use
+$`f(X) \equiv X^q \pmod \pi` and that $`\sigma` lifts the $`q`-power Frobenius:
+$`h(X) = \varphi^\sigma(f(\varphi^{-1}(X))) \equiv
+\varphi^\sigma((\varphi^\sigma)^{-1}(X^q)) = X^q \pmod \pi`. Since $`\pi` and $`\omega` generate
+the same maximal ideal, this is exactly membership in $`\mathcal{F}_\omega`.
+:::
+
+:::lemma_ "lemma2_theta_frob" (parent := "reciprocity") (lean := "FormalGroup.LubinTate.theta_frobSeries_eq") (uses := "lemma2_h_in_F, lemma2_phi, smul_series")
+*Step 4.* $`\theta = [1]_{g,h} \circ \varphi` still satisfies (16).
+:::
+
+:::proof "lemma2_theta_frob"
+$`[1]_{g,h}` has coefficients in $`A`, hence is fixed by $`\sigma`, so
+$`\theta^\sigma = [1]_{g,h} \circ \varphi^\sigma = [1]_{g,h} \circ \varphi \circ [u]_f
+= \theta \circ [u]_f`.
+:::
+
+:::lemma_ "lemma2_theta_conj" (parent := "reciprocity") (lean := "FormalGroup.LubinTate.theta_comp_eq") (uses := "lemma2_h_in_F, lemma2_conj_omega, smul_series")
+*Step 4.* $`g \circ \theta = \theta \circ [\omega]_f`, i.e.
+$`g = \theta \circ [\omega]_f \circ \theta^{-1}`.
+:::
+
+:::proof "lemma2_theta_conj"
+$`[1]_{g,h}` is an isomorphism $`F_h \to F_g`, so $`g \circ [1]_{g,h} = [1]_{g,h} \circ h`;
+combine with $`h \circ \varphi = \varphi \circ [\omega]_f`.
+:::
+
+:::lemma_ "lemma2_theta_coeff" (parent := "reciprocity") (lean := "FormalGroup.LubinTate.theta_coeff")
+*Step 4.* $`\theta` has zero constant term and unit linear coefficient.
+:::
+
+:::proof "lemma2_theta_coeff"
+$`[1]_{g,h}(X) \equiv X \pmod{\deg 2}`, so $`\theta` and $`\varphi` agree in degrees $`0` and
+$`1`.
+:::
+
+:::lemma_ "lemma2_theta" (parent := "reciprocity") (lean := "FormalGroup.LubinTate.exists_theta") (uses := "lemma2_phi, lemma2_conj, lemma2_conj_omega, lemma2_conj_frob, lemma2_descent, lemma2_h_in_F, lemma2_theta_frob, lemma2_theta_conj, lemma2_theta_coeff")
+*Steps 1 to 4.* There is $`\theta \in \hat B[[X]]` with zero constant term, unit linear
+coefficient, satisfying (16), and with $`g \circ \theta = \theta \circ [\omega]_f`.
+:::
+
+:::proof "lemma2_theta"
+Chain the previous steps: build $`\varphi`, form $`h`, descend it into $`\mathcal{F}_\omega`,
+and set $`\theta = [1]_{g,h} \circ \varphi`.
+:::
+
+:::lemma_ "lemma2_17" (parent := "reciprocity") (lean := "FormalGroup.LubinTate.theta_hom") (uses := "lemma2_theta, formal_group")
+*Equation (17).* If $`\theta` has unit linear coefficient and
+$`g \circ \theta = \theta \circ [\omega]_f`, then
+$`\theta(F_f(X,Y)) = F_g(\theta(X), \theta(Y))`.
+:::
+
+:::proof "lemma2_17" (uses := "constructive_lemma")
+Put $`F(X,Y) = \theta(F_f(\theta^{-1}X, \theta^{-1}Y))`, so $`F(X,Y) \equiv X + Y
+\pmod{\deg 2}`. Since $`[\omega]_f` is an endomorphism of $`F_f` and
+$`g = \theta \circ [\omega]_f \circ \theta^{-1}`,
+
+$$`g F = \theta [\omega]_f \theta^{-1} \theta F_f \theta^{-1}
+= \theta [\omega]_f F_f \theta^{-1} = \theta F_f [\omega]_f \theta^{-1}
+= \theta F_f \theta^{-1}\,(\theta [\omega]_f \theta^{-1}) = F g.`
+
+By the uniqueness half of {bpref "constructive_lemma"}[], $`F = F_g`.
+:::
+
+:::lemma_ "lemma2_18" (parent := "reciprocity") (lean := "FormalGroup.LubinTate.theta_smul") (uses := "lemma2_theta, smul_series")
+*Equation (18).* Under the same hypotheses,
+$`\theta([a]_f(X)) = [a]_g(\theta(X))` for every $`a \in A`.
+:::
+
+:::proof "lemma2_18" (uses := "constructive_lemma")
+Set $`A_a = \theta \circ [a]_f \circ \theta^{-1}`, so $`A_a(X) \equiv aX \pmod{\deg 2}`. Since
+$`[a]_f` commutes with $`[\omega]_f`,
+$`A_a \circ g = \theta [a]_f [\omega]_f \theta^{-1}
+= \theta [\omega]_f [a]_f \theta^{-1} = g \circ A_a`. By uniqueness in
+{bpref "constructive_lemma"}[], $`A_a = [a]_g`.
 :::
 
 :::definition "recip_map" (parent := "reciprocity") (lean := "FormalGroup.LubinTate.IsReciprocityMap") (uses := "galois_action, torsion")

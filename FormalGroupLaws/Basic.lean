@@ -657,30 +657,24 @@ structure FormalGroupIso where
   toHom : FormalGroupHom F G
   /-- The inverse homomorphism of underlying formal group homomorphism. -/
   invHom : FormalGroupHom G F
-  /-- `toHom ∘ invHom = id`. -/
-  left_inv : toHom.toPowerSeries.subst ∘ (PowerSeries.subst invHom.toPowerSeries) = id
-  /-- `invHom ∘ toHom = id`. -/
-  right_inv : invHom.toPowerSeries.subst ∘ (PowerSeries.subst toHom.toPowerSeries) = id
+  /-- `toHom ∘ invHom = id`, i.e. `toHom(invHom(X)) = X`. -/
+  left_inv : PowerSeries.subst invHom.toPowerSeries ∘ PowerSeries.subst toHom.toPowerSeries = id
+  /-- `invHom ∘ toHom = id`, i.e. `invHom(toHom(X)) = X`. -/
+  right_inv : PowerSeries.subst toHom.toPowerSeries ∘ PowerSeries.subst invHom.toPowerSeries = id
 
 @[simp]
 lemma FormalGroupIso.toHom_subst_invHom {α : FormalGroupIso F G} :
-    α.toHom.toPowerSeries.subst α.invHom.toPowerSeries = PowerSeries.X := by
-  symm
-  calc
-    _ = id PowerSeries.X := by rw [id]
-    _ = _ := by
-      rw [← α.left_inv, Function.comp_apply, PowerSeries.subst_X
-        <| PowerSeries.HasSubst.of_constantCoeff_zero' α.invHom.zero_constantCoeff]
+    α.toHom.toPowerSeries.subst α.invHom.toPowerSeries = PowerSeries.X :=
+  (PowerSeries.subst_comp_eq_id_iff _
+    (PowerSeries.HasSubst.of_constantCoeff_zero' α.invHom.zero_constantCoeff)
+    (PowerSeries.HasSubst.of_constantCoeff_zero' α.toHom.zero_constantCoeff)).mp α.left_inv
 
 @[simp]
 lemma FormalGroupIso.invHom_subst_toHom {α : FormalGroupIso F G} :
-    α.invHom.toPowerSeries.subst α.toHom.toPowerSeries = PowerSeries.X := by
-  symm
-  calc
-    _ = id PowerSeries.X := by rw [id]
-    _ = _ := by
-      rw [← α.right_inv, Function.comp_apply, PowerSeries.subst_X
-        <| PowerSeries.HasSubst.of_constantCoeff_zero' α.toHom.zero_constantCoeff]
+    α.invHom.toPowerSeries.subst α.toHom.toPowerSeries = PowerSeries.X :=
+  (PowerSeries.subst_comp_eq_id_iff _
+    (PowerSeries.HasSubst.of_constantCoeff_zero' α.toHom.zero_constantCoeff)
+    (PowerSeries.HasSubst.of_constantCoeff_zero' α.invHom.zero_constantCoeff)).mp α.right_inv
 
 /-- An isomorphism $α(X) : F (X, Y) → G (X, Y)$, $α(X) = a_1 X + a_2 X ^ 2 + ⋯$
 is called strict isomorphism if $a_1 = 1$. -/

@@ -88,9 +88,7 @@ theorem comm_iff_coeff_symm' :
   · intro h
     apply ((comm_iff_coeff_symm F).mpr)
     intro i j
-    sorry
-    -- conv => rhs; rw [← add_zero ((coeff (coeff_two j i)) F.toPowerSeries), ←h i j]
-    -- ring
+    exact sub_eq_zero.mp (h i j)
 
 /--  Over a coefficient ring `R` of characteristic zero,
 if `R` contains no nonzero element that is both torsion and nilpotent,
