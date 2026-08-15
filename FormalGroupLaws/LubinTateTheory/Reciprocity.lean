@@ -118,7 +118,7 @@ theorem coeff_pow_congr {G₁ G₂ : PowerSeries R} (h₁ : constantCoeff G₁ =
   · obtain ⟨i, hi, hli⟩ := hz
     rw [Finset.prod_eq_zero hi (by rw [hli, coeff_zero_eq_constantCoeff_apply, h₁]),
       Finset.prod_eq_zero hi (by rw [hli, coeff_zero_eq_constantCoeff_apply, h₂])]
-  · push_neg at hz
+  · push Not at hz
     refine Finset.prod_congr rfl fun i hi => h _ ?_
     -- pick a second index `j ≠ i`, which exists because `k ≥ 2`
     obtain ⟨j, hj, hij⟩ : ∃ j ∈ Finset.range k, i ≠ j := by
@@ -266,8 +266,11 @@ variable {K : Type*} [Field K] [ValuativeRel K]
 
 /-! # §2 of Lubin–Tate 1965 — the reciprocity law
 
-This file states **Lemma 2**, the setup/prerequisites of **Theorem 3**, and **Theorem 3** itself,
-all as scaffolding (`sorry` proofs), continuing `FormalGroupLaws.LubinTateTheory.Theorem2`.
+This file proves **Lemma 2**, constructs the reciprocity map `r_π`, and proves **Theorem 3**,
+continuing `FormalGroupLaws.LubinTateTheory.Theorem2`. It is free of `sorry`; what is still taken
+as input (rather than built here) is packaged as explicit data or hypotheses:
+`IsFrobeniusOfUnramifiedCompletion` for `B̂ = 𝒪̂_{K^ur}` and its Frobenius, and `ReciprocityData`
+for the `π`-adic splitting of `k^×` together with the Theorem 2(e) action of `U` on `L_π`.
 
 Notation, following the paper: `A = 𝒪[K]`, `k = K`, `U = A^×`, `π`/`ω` prime (uniformizing)
 elements of `A`, `f ∈ 𝓕_π`, `g ∈ 𝓕_ω` the associated Lubin–Tate series, `F_f`/`F_g` their formal
@@ -1775,6 +1778,7 @@ variable {π : (valuation K).Uniformizer} (f : 𝓕 π)
   (T : Type*) [Field T] [Algebra K T] (frob : T ≃ₐ[K] T)
   (L : Type*) [Field L] [Algebra K L] [ValuativeRel L] [UniformSpace L] [IsUniformAddGroup L]
     [IsNonarchimedeanLocalField L] [ValuativeExtension K L] [FiniteDimensional K L]
+    [IsLubinTateField f L]
 
 /-- The image of an integer unit `u ∈ U = A^×` in `k^× = Kˣ`. -/
 def unitToUnitsK (u : (𝒪[K])ˣ) : Kˣ := Units.map (algebraMap 𝒪[K] K).toMonoidHom u
@@ -1799,17 +1803,15 @@ structure IsReciprocityMap (r : Kˣ →* (L ≃ₐ[K] L) × (T ≃ₐ[K] T)) : P
   map_unit_on_torsion : ∀ (u : (𝒪[K])ˣ) (x : Point f L), x ∈ torsionAll f L →
     pointGaloisSMul f L (r (unitToUnitsK u)).1 x = ((u⁻¹ : (𝒪[K])ˣ) : 𝒪[K]) • x
 
-/-- The two inputs from which `r_π` is built.
+variable (π) in
+/-- The one input to `r_π` that is not constructed here: the **`π`-adic splitting**
+`k^× ≅ U × ⟨π⟩` of Lubin–Tate §2. Every `a ∈ k^×` is uniquely `u · π^m` with `u ∈ U = A^×` and
+`m ∈ ℤ`, recorded by the two projections `unitPart` and `ord` (written multiplicatively, so
+`ord : k^× →* Multiplicative ℤ`). It is data because mathlib has no `Kˣ ≃* 𝒪ˣ × ℤ` for a
+discretely valued field.
 
-* the **`π`-adic splitting** `k^× ≅ U × ⟨π⟩` of Lubin–Tate §2: every `a ∈ k^×` is uniquely
-  `u · π^m` with `u ∈ U = A^×` and `m ∈ ℤ`, recorded by the two projections `unitPart` and `ord`
-  (written multiplicatively, so `ord : k^× →* Multiplicative ℤ`);
-* the **action of `U` on `L_π`** furnished by Theorem 2(d)/(e): the inverse of the isomorphism
-  `Gal(L_π/K) ≅ A^×`, sending `u` to the automorphism acting on `Λ_f` as `[u⁻¹]_f`.
-
-Both are genuinely external to this file — `unitAction` is exactly `theorem2_recip_iso` made
-explicit, and the splitting needs `𝒪[K]` to be a discrete valuation ring — so they are taken as
-data rather than reconstructed here. -/
+The other half of `r_π` — the action of `U` on `L_π` — is *not* assumed: it is `unitActionOf`,
+built from `galoisUnitEquiv` of Theorem 2(e). -/
 structure ReciprocityData where
   /-- The `π`-adic valuation `a ↦ m`, written multiplicatively. -/
   ord : Kˣ →* Multiplicative ℤ
@@ -1826,41 +1828,51 @@ structure ReciprocityData where
   ord_unit : ∀ u : (𝒪[K])ˣ, ord (unitToUnitsK u) = 1
   /-- A unit is its own unit part. -/
   unitPart_unit : ∀ u : (𝒪[K])ˣ, unitPart (unitToUnitsK u) = u
-  /-- The Theorem 2(e) action of `A^×` on `L_π`. -/
-  unitAction : (𝒪[K])ˣ →* (L ≃ₐ[K] L)
-  /-- It acts on the torsion `Λ_f` as `[u⁻¹]_f`, which is relation (15). -/
-  unitAction_torsion : ∀ (u : (𝒪[K])ˣ) (x : Point f L), x ∈ torsionAll f L →
-    pointGaloisSMul f L (unitAction u) x = ((u⁻¹ : (𝒪[K])ˣ) : 𝒪[K]) • x
+
+/-- **The action of `A^×` on `L_π`, constructed** from the Theorem 2(e) identification rather
+than assumed: `u` acts as the automorphism corresponding to `u⁻¹`. The inversion is what makes
+relation (15) come out as `λ^{r(u)} = [u⁻¹]_f(λ)`. -/
+def unitActionOf : (𝒪[K])ˣ →* (L ≃ₐ[K] L) :=
+  (galoisUnitEquiv f L).symm.toMonoidHom.comp invMonoidHom
+
+/-- Relation (15) for the constructed action: it is `GaloisUnitEquiv.smul_torsion` (Theorem 2(d))
+evaluated at `e⁻¹ u⁻¹`. -/
+theorem unitActionOf_torsion (u : (𝒪[K])ˣ)
+    (x : Point f L) (hx : x ∈ torsionAll f L) :
+    pointGaloisSMul f L (unitActionOf f L u) x = ((u⁻¹ : (𝒪[K])ˣ) : 𝒪[K]) • x := by
+  have h := galoisUnit_spec f L ((galoisUnitEquiv f L).symm u⁻¹) x hx
+  rwa [show galoisUnit f L ((galoisUnitEquiv f L).symm u⁻¹) = u⁻¹ from
+    (galoisUnitEquiv f L).apply_symm_apply u⁻¹] at h
 
 /-- **The reciprocity map `r_π`.** Writing `a ∈ k^×` as `u · π^m` with `u ∈ U` and `m ∈ ℤ`,
 `r_π(a)` acts on `L_π` as the Theorem 2(e) automorphism attached to `u`, and on `T` as `σ^m`.
 It is a homomorphism because `unitPart` and `ord` are. -/
-def reciprocityMap (d : ReciprocityData f L) : Kˣ →* (L ≃ₐ[K] L) × (T ≃ₐ[K] T) :=
-  (d.unitAction.comp d.unitPart).prod
+def reciprocityMap (d : ReciprocityData π) : Kˣ →* (L ≃ₐ[K] L) × (T ≃ₐ[K] T) :=
+  ((unitActionOf f L).comp d.unitPart).prod
     (MonoidHom.comp
       { toFun := fun m => frob ^ (Multiplicative.toAdd m)
         map_one' := zpow_zero frob
         map_mul' := fun _ _ => zpow_add frob _ _ } d.ord)
 
 @[simp]
-theorem reciprocityMap_apply (d : ReciprocityData f L) (a : Kˣ) :
+theorem reciprocityMap_apply (d : ReciprocityData π) (a : Kˣ) :
     reciprocityMap f T frob L d a
-      = (d.unitAction (d.unitPart a), frob ^ (Multiplicative.toAdd (d.ord a))) := rfl
+      = (unitActionOf f L (d.unitPart a), frob ^ (Multiplicative.toAdd (d.ord a))) := rfl
 
 /-- **Prerequisite of Theorem 3.** The explicitly constructed `reciprocityMap` satisfies the
 defining relations (b) and (a)/(15) of a reciprocity map: on `π` the unit part is trivial and the
 valuation is `1`, giving `(1, σ)`; on a unit `u` the valuation is `0`, giving `(unitAction u, 1)`,
 and `unitAction u` acts on `Λ_f` as `[u⁻¹]_f` by construction. -/
-theorem isReciprocityMap_reciprocityMap (d : ReciprocityData f L) :
+theorem isReciprocityMap_reciprocityMap (d : ReciprocityData π) :
     IsReciprocityMap f T frob L (reciprocityMap f T frob L d) where
   map_uniformizer :=
     Prod.ext (by simp [d.unitPart_uniformizer]) (by simp [d.ord_uniformizer])
   map_unit_on_T u := by simp [d.ord_unit u]
   map_unit_on_torsion u x hx := by
-    simpa [d.unitPart_unit u] using d.unitAction_torsion u x hx
+    simpa [d.unitPart_unit u] using unitActionOf_torsion f L u x hx
 
 /-- **Existence of `r_π`**, from the explicit construction. -/
-theorem exists_reciprocityMap (d : ReciprocityData f L) :
+theorem exists_reciprocityMap (d : ReciprocityData π) :
     ∃ r : Kˣ →* (L ≃ₐ[K] L) × (T ≃ₐ[K] T), IsReciprocityMap f T frob L r :=
   ⟨reciprocityMap f T frob L d, isReciprocityMap_reciprocityMap f T frob L d⟩
 
@@ -1892,11 +1904,34 @@ compositum `G(L_π T/k) = (L ≃ₐ[K] L) × (T ≃ₐ[K] T)`, as: any two recip
 independence (`L_π T = L_ω T`) is encoded by the shared codomain. -/
 
 /-- **Theorem 3.** The reciprocity homomorphism `r_π` does not depend on the choice of prime `π`:
-any two maps satisfying the reciprocity relations are equal. -/
-theorem theorem3_independent_of_pi
+any two maps satisfying the reciprocity relations are equal.
+
+This is the paper's argument, and it uses two facts beyond the relations packaged in
+`IsReciprocityMap`, both of which have to be supplied:
+
+* `d.mul_eq`, the `π`-adic splitting `a = u · π^m` of `k^×` — the relations only pin `r` down on
+  the generators `U` and `π`, so reaching a general `a` needs the factorisation;
+* faithfulness of the action of `Gal(L/K)` on the torsion `Λ_f` — relation (15) determines `r(u)`
+  only through that action, so without it two different automorphisms could satisfy it. This is
+  now *supplied* by the `IsLubinTateField f L` hypothesis in scope, via
+  `eq_of_pointGaloisSMul_eq`, rather than assumed.
+
+Given those, the proof is short: `r₁` and `r₂` agree on `U` (same action on `Λ_f` by (15), both
+trivial on `T` by (a)) and on `π` (both `(1, σ)` by (b)), hence on all of `k^×`. -/
+theorem theorem3_independent_of_pi (d : ReciprocityData π)
     (r₁ r₂ : Kˣ →* (L ≃ₐ[K] L) × (T ≃ₐ[K] T))
     (h₁ : IsReciprocityMap f T frob L r₁) (h₂ : IsReciprocityMap f T frob L r₂) :
-    r₁ = r₂ := sorry
+    r₁ = r₂ := by
+  -- on a unit `u ∈ U`: the two agree on `T` (both trivial) and on `L` (both act as `[u⁻¹]_f`)
+  have hunit : ∀ u : (𝒪[K])ˣ, r₁ (unitToUnitsK u) = r₂ (unitToUnitsK u) := fun u =>
+    Prod.ext
+      (eq_of_pointGaloisSMul_eq f L fun x hx => by
+        rw [h₁.map_unit_on_torsion u x hx, h₂.map_unit_on_torsion u x hx])
+      (by rw [h₁.map_unit_on_T u, h₂.map_unit_on_T u])
+  -- a general `a ∈ k^×` is `u · π^m`, and both maps send `π` to `(1, σ)`
+  refine MonoidHom.ext fun a => ?_
+  rw [← d.mul_eq a, map_mul, map_mul, map_zpow, map_zpow, hunit, h₁.map_uniformizer,
+    h₂.map_uniformizer]
 
 end Reciprocity
 
