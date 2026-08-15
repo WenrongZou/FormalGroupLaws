@@ -11,7 +11,7 @@ autoImplicit = false
 [[require]]
 name = "VersoBlueprint"
 git = "https://github.com/leanprover/verso-blueprint"
-rev = "v4.30.0"
+rev = "v4.33.0"
 
 [[require]]
 name = "mathlib"
