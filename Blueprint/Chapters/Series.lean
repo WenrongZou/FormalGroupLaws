@@ -49,6 +49,20 @@ The linear coefficient of $`f \in \mathcal{F}_\pi` is exactly $`\pi`, again by
 Read off the degree-$`1` coefficient from $`f(X) \equiv \pi X \pmod{\deg 2}`.
 :::
 
+:::definition "standard_series" (parent := "series") (lean := "FormalGroup.LubinTate.standardSeries") (uses := "series_set")
+The standard Lubin–Tate series $`f(X) = \pi X + X^q`, the concrete *polynomial* member of
+$`\mathcal{F}_\pi`. It is what makes the iterate quotient $`f^{(n)}(X)/f^{(n-1)}(X)` a
+polynomial, hence the Eisenstein argument possible; a general element of $`\mathcal{F}_\pi` is
+only a power series. Its existence also shows $`\mathcal{F}_\pi` is nonempty, so the theory is
+not vacuous.
+:::
+
+:::proof "standard_series"
+The truncation and congruence conditions are immediate: $`\pi X + X^q` has degree-1 part
+$`\pi X` because $`q \geq 2`, and it is congruent to $`X^q` modulo $`\mathfrak{m}` because
+$`\pi \in \mathfrak{m}`.
+:::
+
 :::definition "phi" (parent := "series") (lean := "FormalGroup.LubinTate.Phi, FormalGroup.LubinTate.Phi_aux")
 Given $`f, g \in \mathcal{F}_\pi` and a linear form $`L(X_1,\dots,X_n) = \sum a_i X_i` with
 $`a_i \in A`, the series $`\Phi_{f,g}(a)` is built degree by degree: $`\Phi_1 = L`, and
