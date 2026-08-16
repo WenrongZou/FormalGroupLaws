@@ -1,69 +1,57 @@
 module
 
 public import Mathlib.NumberTheory.Padics.ProperSpace
+public import Mathlib.NumberTheory.Padics.ValuativeRel
 public import Mathlib.NumberTheory.LocalField.Basic
-public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Topology.Algebra.ValuativeRel.ValuativeTopology
 
 /-!
 # `ℚ_[p]` as a nonarchimedean local field (via `ValuativeRel`)
 
-The field of `p`-adic numbers `ℚ_[p]` is already a complete, locally compact, nontrivially
-normed field with an ultrametric norm. This file records the `ValuativeRel` structure induced by
-that norm and shows it makes `ℚ_[p]` an `IsNonarchimedeanLocalField`.
+Mathlib already equips `ℚ_[p]` with a `ValuativeRel` structure, induced by `Padic.mulValuation`
+(see `Mathlib/NumberTheory/Padics/ValuativeRel.lean`), together with the `Compatible`,
+`IsNontrivial` and `IsRankLeOne` instances. What is still missing is the comparison with the
+`p`-adic metric topology; this file supplies it.
 
-## Main definitions / instances
+## Main results
 
-* `Padic.normValuation : Valuation ℚ_[p] ℝ≥0` — the `ℝ≥0`-valued valuation `x ↦ ‖x‖₊`, whose
-  triangle inequality is the ultrametric inequality (`IsUltrametricDist`).
-* `instance : ValuativeRel ℚ_[p]` — the valuative relation `x ≤ᵥ y ↔ ‖x‖ ≤ ‖y‖`, obtained from
-  `normValuation` via `ValuativeRel.ofValuation`; `normValuation` is `Compatible` with it.
-* `instance : ValuativeRel.IsNontrivial ℚ_[p]` — witnessed by `p` (`0 < ‖p‖ < 1`).
+* `Padic.norm_lt_zpow_iff_mulValuation_lt_exp` — the dictionary `‖x‖ < p ^ m ↔ v x < exp m`
+  between the `p`-adic norm and `Padic.mulValuation`.
 * `instance : IsValuativeTopology ℚ_[p]` — the `p`-adic metric topology is the valuative topology.
 * `instance : IsNonarchimedeanLocalField ℚ_[p]` — assembles the above with the (already available)
   `LocallyCompactSpace ℚ_[p]`.
-
-Everything is built directly from the norm; the `Valued`/`Valued.v` API is never used.
 -/
 
-open scoped NNReal
-open Metric Filter Valuation MonoidWithZeroHom MonoidWithZeroHom.ValueGroup₀
+public section
+
+open Metric Filter Valuation MonoidWithZeroHom MonoidWithZeroHom.ValueGroup₀ WithZero
 
 namespace Padic
 
 variable {p : ℕ} [Fact p.Prime]
 
-/-- The valuation on `ℚ_[p]` given by the `p`-adic absolute value, valued in `ℝ≥0`. Its
-subadditivity is the ultrametric (strong triangle) inequality. -/
-noncomputable def normValuation : Valuation ℚ_[p] ℝ≥0 where
-  toFun x := ‖x‖₊
-  map_zero' := by simp
-  map_one' := by simp
-  map_mul' x y := by simp [nnnorm_mul]
-  map_add_le_max' x y := IsUltrametricDist.nnnorm_add_le_max x y
-
-@[simp] lemma normValuation_apply (x : ℚ_[p]) : normValuation x = ‖x‖₊ := rfl
-
-/-- The valuative relation on `ℚ_[p]`: `x ≤ᵥ y ↔ ‖x‖ ≤ ‖y‖`. -/
-noncomputable instance : ValuativeRel ℚ_[p] := ValuativeRel.ofValuation normValuation
-
-instance instCompat : (normValuation (p := p)).Compatible :=
-  Valuation.Compatible.ofValuation normValuation
-
-instance : ValuativeRel.IsNontrivial ℚ_[p] := by
+/-- The dictionary between the `p`-adic norm and `Padic.mulValuation`: the metric ball of radius
+`p ^ m` is the valuation ball of radius `exp m`. -/
+lemma norm_lt_zpow_iff_mulValuation_lt_exp (x : ℚ_[p]) (m : ℤ) :
+    ‖x‖ < (p : ℝ) ^ m ↔ mulValuation x < exp m := by
   have hpp : p.Prime := Fact.out
-  rw [ValuativeRel.isNontrivial_iff_isNontrivial (normValuation (p := p))]
-  refine ⟨(p : ℚ_[p]), ?_, ?_⟩
-  · simp [normValuation_apply, ne_eq, nnnorm_eq_zero, Nat.Prime.ne_zero hpp]
-  · have h1 : ‖(p : ℚ_[p])‖₊ < 1 := by
-      rw [← NNReal.coe_lt_coe]; simpa using norm_p_lt_one (p := p)
-    simpa only [normValuation_apply] using h1.ne
+  have h1p : (1 : ℝ) < p := mod_cast hpp.one_lt
+  rcases eq_or_ne x 0 with rfl | hx
+  · simpa using zpow_pos (by positivity) m
+  · have hv : mulValuation x = exp (-x.valuation) := by simp [mulValuation_toFun, hx]
+    rw [norm_eq_zpow_neg_valuation hx, zpow_lt_zpow_iff_right₀ h1p, hv, exp_lt_exp]
+
+/-- Comparing `p`-adic norms is the same as comparing `Padic.mulValuation`s. -/
+lemma norm_lt_norm_iff_mulValuation_lt {x y : ℚ_[p]} (hy : y ≠ 0) :
+    ‖x‖ < ‖y‖ ↔ mulValuation x < mulValuation y := by
+  have hvy : mulValuation (p := p) y ≠ 0 := by simp [mulValuation_toFun, hy]
+  rw [norm_eq_zpow_log_mulValuation hy, norm_lt_zpow_iff_mulValuation_lt_exp, exp_log hvy]
 
 instance : IsValuativeTopology ℚ_[p] := by
   have hpp : p.Prime := Fact.out
   refine IsValuativeTopology.of_zero (fun s => ?_)
-  -- Bridge the abstract `ValueGroupWithZero`-indexed neighbourhood basis to `normValuation`.
-  have key := ((normValuation (p := p)).exists_setOf_restrict_le_iff 0 s).symm
+  -- Bridge the abstract `ValueGroupWithZero`-indexed neighbourhood basis to `mulValuation`.
+  have key := ((mulValuation (p := p)).exists_setOfPred_restrict_le_iff 0 s).symm
   simp only [sub_zero] at key
   rw [Metric.mem_nhds_iff, key]
   constructor
@@ -79,29 +67,24 @@ instance : IsValuativeTopology ℚ_[p] := by
       rw [ha, norm_p_pow,
         show ((p : ℝ) ^ (-(n : ℤ))) = ((p : ℝ)⁻¹) ^ n by rw [zpow_neg, zpow_natCast, inv_pow]]
       exact hn
-    have hrne : normValuation.restrict a ≠ 0 := by
+    have hrne : mulValuation.restrict a ≠ 0 := by
       refine fun h => ha0 ?_
-      have : normValuation a = 0 := by rw [← embedding_restrict normValuation a, h, map_zero]
-      simpa [normValuation_apply] using this
-    refine ⟨Units.mk0 (normValuation.restrict a) hrne, fun z hz => hball ?_⟩
-    simp only [Set.mem_setOf_eq, Units.val_mk0] at hz
+      have : mulValuation a = 0 := by rw [← embedding_restrict mulValuation a, h, map_zero]
+      simpa [mulValuation_toFun] using this
+    refine ⟨Units.mk0 (mulValuation.restrict a) hrne, fun z hz => hball ?_⟩
+    simp only [Set.mem_ofPred_eq, Units.val_mk0] at hz
     rw [restrict_lt_iff_lt_embedding] at hz
     rw [mem_ball_zero_iff]
-    have hlt : normValuation z < normValuation a := by
-      rw [← embedding_restrict normValuation a]; exact hz
-    have : ‖z‖₊ < ‖a‖₊ := by simpa [normValuation_apply] using hlt
-    calc ‖z‖ < ‖a‖ := by exact_mod_cast this
-      _ < ε := hnorma
-  · -- Conversely, a valuation ball `‖·‖ < γ` is the metric ball of radius `γ`.
+    have hlt : mulValuation z < mulValuation a := by
+      rw [← embedding_restrict mulValuation a]; exact hz
+    exact ((norm_lt_norm_iff_mulValuation_lt ha0).mpr hlt).trans hnorma
+  · -- Conversely, a valuation ball `v · < γ` is the metric ball of radius `p ^ log γ`.
     rintro ⟨γ, hγ⟩
-    refine ⟨((embedding γ.val : ℝ≥0) : ℝ), ?_, fun z hz => hγ ?_⟩
-    · have hne : embedding γ.val ≠ 0 := by simp only [ne_eq, map_eq_zero]; exact γ.ne_zero
-      exact_mod_cast hne.bot_lt
-    · rw [mem_ball_zero_iff] at hz
-      simp only [Set.mem_setOf_eq]
-      rw [restrict_lt_iff_lt_embedding]
-      have : ‖z‖₊ < embedding γ.val := by rw [← NNReal.coe_lt_coe]; exact_mod_cast hz
-      simpa [normValuation_apply] using this
+    have hne : embedding γ.val ≠ 0 := by simp only [ne_eq, map_eq_zero]; exact γ.ne_zero
+    refine ⟨(p : ℝ) ^ (log (embedding γ.val)), zpow_pos (by exact_mod_cast hpp.pos) _,
+      fun z hz => hγ ?_⟩
+    rw [mem_ball_zero_iff, norm_lt_zpow_iff_mulValuation_lt_exp, exp_log hne] at hz
+    simpa only [Set.mem_ofPred_eq, restrict_lt_iff_lt_embedding] using hz
 
 /-- `ℚ_[p]` is a nonarchimedean local field. -/
 instance : IsNonarchimedeanLocalField ℚ_[p] where
