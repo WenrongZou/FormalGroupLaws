@@ -1,12 +1,12 @@
 module
 
-public import FormalGroupLaws.AddInverse
-public import Mathlib.NumberTheory.LocalField.Basic
 public import Mathlib.RingTheory.Valuation.Extension
+public import Mathlib.Topology.Algebra.LinearTopology
+public import Mathlib.Topology.Algebra.ValuativeRel.ValuativeTopology
+public import Mathlib.Topology.Algebra.Valued.ValuativeRel
+-- public import Mathlib.Tactic.Ring.NamePowerVars
 
 variable {R : Type*} [CommRing R]
-
-name_power_vars X, Y, Z over R
 
 open ValuativeRel in
 /-- For any commutative ring `K` carrying a valuative relation whose topology is valuative,
