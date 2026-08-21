@@ -90,4 +90,6 @@ instance : IsValuativeTopology ℚ_[p] := by
 /-- `ℚ_[p]` is a nonarchimedean local field. -/
 instance : IsNonarchimedeanLocalField ℚ_[p] where
 
+instance : LocallyCompactSpace ℚ_[p] := by exact WeaklyLocallyCompactSpace.locallyCompactSpace
+
 end Padic

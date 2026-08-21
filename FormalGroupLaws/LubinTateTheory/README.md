@@ -40,10 +40,15 @@ Formalization of Lubin–Tate, *Formal Complex Multiplication in Local Fields*
   `[π^n]_f = f^{(n)}` as power series. Sorry-free.
 * `TorsionRoots.lean` — `Λ_{f,n}` = root set of `f^{(n)}`; a primitive point has minimal polynomial
   `g_{n-1}`, hence `[K(λ):K] = (q-1)q^{n-1} ≤ [L:K]`. Sorry-free.
-* `Counting.lean` / `TorsionCount.lean` — `|𝒪[K]/𝓂^n| = q^n`, `|Λ_{f,m}| = q^m`, and `(q-1)q^m`
-  primitive points of level `m+1`. Sorry-free (the latter relative to 2(b)).
+* `Counting.lean` / `TorsionCard.lean` / `TorsionCount.lean` — `|𝒪[K]/𝓂^n| = q^n`, the root bound
+  `|Λ_{f,m}| ≤ q^m`, then `|Λ_{f,m}| = q^m` and `(q-1)q^m` primitive points of level `m+1`.
+* `TorsionIso.lean` — **Theorem 2(b)**, `Λ_{f,m} ≅ 𝒪[K]/π^m` for `m ≤ n`: proved from a torsion
+  point of exact level (supplied by `IsLubinTateField`'s exactness clause) plus the root bound.
+* `TransferBasic.lean` / `Transfer.lean` — the canonical isomorphism `[1]_{f,g}` of Lubin–Tate
+  modules, and **Theorem 2(e)** surjectivity for a general `f`.
 * `TorsionStructure.lean` — **Theorem 2(a)** (`theorem2_divisible`, `sorry`), **2(b)**
-  (`theorem2_torsion_iso`, `sorry`, for the levels `m ≤ n`) and **2(c)** in its finite-level form
+  (`theorem2_torsion_iso`, now **proved** in `TorsionIso.lean`, for the levels `m ≤ n`) and
+  **2(c)** in its finite-level form
   `Λ_f = Λ_{f,n} ≅ 𝒪[K]/π^n`, proved from (b), with the generator `torsionGenTop`.
 * `GaloisUnit.lean` — **Theorem 2(d)**, fully proved from 2(b): the unit is *constructed*
   (`galoisScalar` → `galoisUnit`, landing in `(𝒪[K]/π^n)ˣ = U_K/U_K^{(n)}`) with `eq_galoisUnit`,

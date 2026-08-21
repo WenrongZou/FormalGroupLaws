@@ -54,14 +54,19 @@ $`\mathfrak{m}_{k_s}` for every $`x_0 \in \mathfrak{m}_{k_s}` by Hensel/Newton-p
 :::
 
 :::theorem "thm2_torsion_iso" (parent := "theorem2") (lean := "FormalGroup.LubinTate.theorem2_torsion_iso") (uses := "torsion, lubin_tate_field")
-*Theorem 2(b).* $`\Lambda_{f,m} \cong A/\pi^m A` as $`A`-modules.
+*Theorem 2(b).* $`\Lambda_{f,m} \cong A/\pi^m A` as $`A`-modules, for every level
+$`m \le n` that $`L = K_{\pi,n}` contains. **Proved.**
 :::
 
-:::proof "thm2_torsion_iso" (uses := "thm2_divisible")
-$`\Lambda_{f,1}` is the set of roots of $`f`, a separable polynomial-like series of degree $`q`
-modulo $`\pi`, so it has $`q` elements and is killed by $`\pi`; hence it is a one-dimensional
-vector space over $`A/\pi`. Induct on $`m` using surjectivity of $`[\pi]_f`
-({bpref "thm2_divisible"}[]) on the torsion.
+:::proof "thm2_torsion_iso" (uses := "lubin_tate_field, eisenstein, torsion")
+Two halves. *At least*: the exactness clause of {bpref "lubin_tate_field"}[] gives a torsion point
+of exact level $`n`, hence — multiplying by $`\pi^{n-m}` — one of exact level $`m`. Its
+annihilator is exactly $`(\pi^m)`: in the DVR $`A` the annihilator is $`(\pi^k)` for some $`k`,
+and the two level conditions force $`k = m`. So $`a \mapsto a\lambda` embeds $`A/\pi^m` into
+$`\Lambda_{f,m}`. *At most*: distinct torsion points are distinct roots of the polynomial
+$`f^{(m)}` of degree $`q^m`, so $`|\Lambda_{f,m}| \le q^m`. Since $`|A/\pi^m| = q^m`, the
+embedding is onto. (A general $`f \in \mathcal{F}_\pi` reduces to the standard series by the
+transfer $`[1]_{f,g}`.)
 :::
 
 :::theorem "thm2_torsionAll_iso" (parent := "theorem2") (lean := "FormalGroup.LubinTate.torsionGenTop, FormalGroup.LubinTate.theorem2_torsionAll_iso") (uses := "torsion, lubin_tate_field, thm2_torsion_iso")
@@ -164,27 +169,23 @@ $`\sigma\cdot(a\lambda) = a(\sigma\cdot\lambda) = au\lambda = u(a\lambda)` by
 :::
 
 :::lemma_ "galois_unit_surj" (parent := "theorem2") (lean := "FormalGroup.LubinTate.exists_algEquiv_smul_torsion, FormalGroup.LubinTate.galoisUnit_surjective") (uses := "galois_unit, torsion_generator_action, standard_series")
-Surjectivity of $`\tau \mapsto u_\tau`. This is the substantive half. The formalized input is
-the statement that every $`u \in A^\times` is *realised on the torsion* by some automorphism of
-$`L`; surjectivity of $`\tau \mapsto u_\tau` then follows from the uniqueness half of
-{bpref "galois_unit"}[].
+Surjectivity of $`\tau \mapsto u_\tau` — **proved** (relative to Theorem 2(b) only): every unit
+of $`A/\pi^n` is realised on the torsion by some automorphism of $`L`, and surjectivity follows
+from the uniqueness half of {bpref "galois_unit"}[].
 :::
 
-:::proof "galois_unit_surj"
-For the standard series ({bpref "standard_series"}[]) a primitive $`\alpha \in \Lambda_{f,n}`
-is a root of $`f^{(n)}(X)/f^{(n-1)}(X) = f^{(n-1)}(X)^{q-1} + \pi`, which is Eisenstein of
-degree $`q^n - q^{n-1}`. So $`\mathrm{Gal}(K_{\pi,n}/k)` has order at least
-$`(q-1)q^{n-1}`, which is exactly the order of $`A^\times/(1+\pi^n A)`; the two therefore
-agree, and passing to the inverse limit gives $`\mathrm{Gal} \cong A^\times`. Concretely,
-$`[u]_f(\alpha)` is another root of the same minimal polynomial, so $`\alpha \mapsto
-[u]_f(\alpha)` extends to an automorphism of $`L`, which acts as $`u` on the whole torsion by
-{bpref "torsion_generator_action"}[]. Carrying this out needs the tower $`K_{\pi,n}` indexed by
-$`n`, which the single-extension setting does not provide.
-
-The surjectivity statement itself is only correct in the reference's setting: for a finite $`L`
-the group $`\mathrm{Gal}(L/k)` is finite, so the injective map $`\tau \mapsto u_\tau` cannot
-surject onto the infinite $`A^\times` — its image is $`(A/\pi^n)^\times`. The idealization
-enters through {bpref "thm2_torsion_iso"}[], which is assumed at every level $`m`.
+:::proof "galois_unit_surj" (uses := "thm2_torsion_iso")
+For the standard series ({bpref "standard_series"}[]): a primitive $`\lambda` of level $`n`
+exists by the torsion count $`(q-1)q^{n-1} > 0` (from {bpref "thm2_torsion_iso"}[]); it is a root
+of the Eisenstein factor $`g_{n-1} = f^{(n-1)}(X)^{q-1} + \pi`, which is its minimal polynomial;
+$`\lambda` generates the torsion module and — because $`[a]_f(\lambda)` is a limit of
+polynomials in $`\lambda` and finite-dimensional subspaces of $`L` are closed — the whole field
+$`L = K(\lambda)`. Now $`[u]_f(\lambda)` is another primitive point, hence another root of
+$`g_{n-1}`, so $`\lambda \mapsto [u]_f(\lambda)` extends to a $`K`-automorphism of $`L`, which
+acts as $`u` on the whole torsion by {bpref "torsion_generator_action"}[]. A general
+$`f \in \mathcal{F}_\pi` reduces to the standard series through the canonical isomorphism
+$`[1]_{f,g}` of the two Lubin–Tate modules, which commutes with both the $`A`-action and the
+Galois action.
 :::
 
 :::theorem "thm2_pi_is_norm" (parent := "theorem2") (lean := "FormalGroup.LubinTate.theorem2_pi_isNorm") (uses := "torsion")

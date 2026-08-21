@@ -26,8 +26,8 @@ the reciprocity one:
 * `galoisUnit_one`, `galoisUnit_mul` — proved; the latter from the `𝒪[K]`-linearity of the Galois
   action (`pointGaloisSMul_smul`).
 * `galoisUnit_injective` — proved from `IsLubinTateField`.
-* `exists_algEquiv_smul_torsion` — the substantive input of the surjectivity half (`sorry`), from
-  which `galoisUnit_surjective` is derived.
+* the surjectivity half is completed in `FormalGroupLaws.LubinTateTheory.Transfer` (via the
+  Eisenstein realisation for the standard series and the `[1]_{f,g}` transfer).
 -/
 
 @[expose] public section
@@ -226,38 +226,11 @@ theorem pointGaloisSMul_eq_smul_of_generator (σ : L ≃ₐ[K] L) (u : 𝒪[K]) 
   obtain ⟨a, rfl⟩ := hx
   rw [pointGaloisSMul_smul, hlam, smul_smul, smul_smul, mul_comm]
 
-/-- **Theorem 2(e)**, the substantive input of the surjectivity half (the reference's Theorem
-2.2.7): *every unit of `𝒪[K]/π^n` is realised on the torsion by an automorphism of `L`.*
-
-The Eisenstein argument: a primitive `λ ∈ Λ_{f,n}` is a root of `g_{n-1} = f^{(n-1)}(X)^{q-1} + π`,
-an Eisenstein polynomial of degree `(q-1)q^{n-1}` (`irreducible_map_gPoly`, `natDegree_gPoly`), so
-`[L:K] ≥ (q-1)q^{n-1}` (`card_le_finrank`); `[u]_f(λ)` is another primitive point, hence another
-root of the same minimal polynomial, so `λ ↦ [u]_f(λ)` extends to a `K`-automorphism of
-`L = K(λ)`, which then acts as `u` on all of `Λ_{f,n}` by
-`pointGaloisSMul_eq_smul_of_generator`. -/
-theorem exists_algEquiv_smul_torsion (u : 𝒪[K]) (hu : IsUnit (Ideal.Quotient.mk
-    (Ideal.span {(π : 𝒪[K]) ^ n}) u)) :
-    ∃ σ : L ≃ₐ[K] L, ∀ x ∈ torsionAll f L, pointGaloisSMul f L σ x = u • x := sorry
-
-/-- **Theorem 2(e)**, surjectivity — from `exists_algEquiv_smul_torsion` and the uniqueness half
-of 2(d). -/
-theorem galoisUnit_surjective : Function.Surjective (galoisUnit f L n) := by
-  intro v
-  obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (v : 𝒪[K] ⧸ Ideal.span {(π : 𝒪[K]) ^ n})
-  obtain ⟨σ, hσ⟩ := exists_algEquiv_smul_torsion f L n a (ha ▸ v.isUnit)
-  exact ⟨σ, Units.ext (by rw [← eq_galoisUnit f L n σ hσ, ha])⟩
-
-/-- **Theorem 2(e)**: `τ ↦ u_τ` is a bijection `Gal(K_{π,n}/K) ≅ (𝒪[K]/π^n)ˣ`. -/
-theorem galoisUnit_bijective : Function.Bijective (galoisUnit f L n) :=
-  ⟨galoisUnit_injective f L n, galoisUnit_surjective f L n⟩
-
-/-- **Theorem 2(e)**: the reciprocity isomorphism `Gal(K_{π,n}/K) ≅ U_K/U_K^{(n)}`. -/
-def galoisUnitEquiv : (L ≃ₐ[K] L) ≃* (𝒪[K] ⧸ Ideal.span {(π : 𝒪[K]) ^ n})ˣ :=
-  MulEquiv.ofBijective (galoisUnitHom f L n) (galoisUnit_bijective f L n)
-
-@[simp]
-theorem galoisUnitEquiv_apply (σ : L ≃ₐ[K] L) :
-    galoisUnitEquiv f L n σ = galoisUnit f L n σ := rfl
+/-! The surjectivity half itself — `exists_algEquiv_smul_torsion`, `galoisUnit_surjective`,
+`galoisUnit_bijective` and the reciprocity isomorphism `galoisUnitEquiv` — lives in
+`FormalGroupLaws.LubinTateTheory.Transfer`, **proved**: the Eisenstein argument for the standard
+series is `FormalGroupLaws.LubinTateTheory.EisensteinRealisation`, and the transfer to a general
+`f : 𝓕 π` goes through the canonical isomorphism `[1]_{f,g}` of the two Lubin–Tate modules. -/
 
 end Extension
 

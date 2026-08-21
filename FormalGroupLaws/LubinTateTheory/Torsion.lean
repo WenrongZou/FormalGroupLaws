@@ -38,7 +38,7 @@ variable (L : Type*) [Field L] [Algebra K L] [ValuativeRel L] [UniformSpace L] [
 /-- `Λ_{f,m}`: the `π^m`-torsion `𝒪[K]`-submodule of `M_f(L)` (Lubin–Tate torsion of level `m`),
 i.e. `{x | [π^m]_f(x) = 0}`. -/
 def torsion (m : ℕ) : Submodule 𝒪[K] (Point f L) :=
-  LinearMap.ker (LinearMap.lsmul 𝒪[K] (Point f L) ((π : 𝒪[K]) ^ m))
+  LinearMap.ker (LinearMap.lsmul 𝒪[K] (Point f L) (π ^ m))
 
 /-- `Λ_f = ⋃ₘ Λ_{f,m}`: all Lubin–Tate torsion points. -/
 def torsionAll : Submodule 𝒪[K] (Point f L) := ⨆ m, torsion f L m
@@ -49,7 +49,7 @@ def torsionCoords : Set L := {y : L | ∃ x ∈ torsionAll f L, (x.val : L) = y}
 /-- **`L` is the Lubin–Tate field of level `n`**, `L = K_{π,n} = K(Λ_{f,n})`: it is generated over
 `K` by the coordinates of its torsion points, and the torsion it contains is exactly `Λ_{f,n}`.
 
-Both clauses are needed, and the *level* is what makes the statement consistent with `L / K`
+All three clauses are needed, and the *level* is what makes the statement consistent with `L / K`
 being **finite**: a fixed finite extension contains only finitely many levels of torsion, so
 "contains all of `Λ_f`" is impossible (see the warning on `theorem2_torsion_iso`). Without the
 first clause the reciprocity statements of Theorem 2(d)–(f) are false — for `L = K` the Galois
@@ -59,6 +59,10 @@ class IsLubinTateField (n : ℕ) : Prop where
   adjoin_torsionCoords_eq_top : Algebra.adjoin K (torsionCoords f L) = ⊤
   /-- `L` contains exactly the `π^n`-torsion. -/
   torsionAll_eq : torsionAll f L = torsion f L n
+  /-- The level is **exact**: `L` really has a torsion point of level `n`, i.e. the torsion does
+  not already stop below `n`. Without this the level could be taken uselessly large, and the
+  level-`m` torsion would be smaller than `𝒪[K]/π^m` for `m` close to `n`. -/
+  torsion_lt : ∀ m < n, torsion f L m ≠ torsion f L n
 
 /-- **Faithfulness of the Galois action on `Λ_f`.** Two automorphisms acting identically on the
 torsion agree on a generating set of `L`, hence are equal. -/

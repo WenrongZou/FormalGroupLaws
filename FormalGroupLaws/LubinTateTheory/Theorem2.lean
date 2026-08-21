@@ -5,6 +5,7 @@ public import FormalGroupLaws.LubinTateTheory.GaloisAction
 public import FormalGroupLaws.LubinTateTheory.Torsion
 public import FormalGroupLaws.LubinTateTheory.TorsionStructure
 public import FormalGroupLaws.LubinTateTheory.GaloisUnit
+public import FormalGroupLaws.LubinTateTheory.Transfer
 public import FormalGroupLaws.LubinTateTheory.PiIsNorm
 
 /-!
@@ -23,7 +24,8 @@ The `𝒪[K]`-module structure `M_f(L) = F(𝓂[L])` (equations (12)(13)) is set
 | `Torsion` | `Λ_{f,m}`, `Λ_f`, the class `IsLubinTateField f L n`, faithfulness of the action |
 | `Counting` / `TorsionCount` | `|𝒪[K]/𝓂^n| = q^n`, `|Λ_{f,m}| = q^m`, `(q-1)q^m` primitive points |
 | `Eisenstein` / `TorsionRoots` | `f^{(n)}`, the Eisenstein factor `g_n`, its irreducibility, `[K(λ):K] = (q-1)q^n` |
-| `TorsionStructure` | **2(a)** divisibility, **2(b)** `Λ_{f,m} ≅ A/π^m` (`m ≤ n`), **2(c)** `Λ_f ≅ A/π^n` |
+| `TorsionCard` / `TorsionIso` | `\|Λ_{f,m}\| ≤ q^m` (root bound), and **2(b)** `Λ_{f,m} ≅ A/π^m` for `m ≤ n` |
+| `TorsionStructure` | **2(a)** divisibility (the one remaining `sorry`), **2(c)** `Λ_f ≅ A/π^n` |
 | `GaloisUnit` | **2(d)** `σ` acts as a unit, **2(e)** `Gal(K_{π,n}/K) ≅ (A/π^n)ˣ = U_K/U_K^{(n)}` |
 | `PiIsNorm` | **2(f)** `π` is a norm from `L_{π,n}` |
 
@@ -37,10 +39,10 @@ inverse limit `G_π` needs the tower, which this development does not model.
 
 ## Remaining `sorry`s
 
-`theorem2_divisible` (a), `theorem2_torsion_iso` (b), and `exists_algEquiv_smul_torsion` (the
-Eisenstein input of the surjectivity half of (e)). Part (d) — including the *existence* of the
-unit, constructed from the generator of `Λ_{f,n}` — is proved outright from (b), as are (c) and
-the rest of (e). All three remaining statements are true as stated.
+Only **`theorem2_divisible`** (part (a)) is still a `sorry`, and nothing else in the development
+uses it. Parts **(b), (c), (d), (e), (f) are proved outright** — `#print axioms` on
+`theorem2_torsion_iso`, `theorem2_torsionAll_iso`, `galoisUnitEquiv` and `theorem2_pi_isNorm`
+shows only `propext`, `Classical.choice`, `Quot.sound`.
 -/
 
 @[expose] public section

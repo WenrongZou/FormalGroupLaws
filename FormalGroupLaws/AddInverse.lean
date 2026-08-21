@@ -367,6 +367,21 @@ def _root_.FormalGroup.FormalGroupHom.applyPoint {F G : FormalGroup R} (φ : For
         φ.zero_constantCoeff)⟩
 
 open scoped MvPowerSeries.WithPiTopology in
+/-- The value of `φ.applyPoint x` is the **sum of the series** `φ` evaluated at `x`. This is the
+`HasSum` description behind the Lubin–Tate scalar action `[a]_f(x)`: it exhibits the value as a
+limit of polynomial expressions in `x`, which is what lets one show it lies in any closed subring
+containing `x` (e.g. `K(x)` inside a local field). -/
+lemma _root_.FormalGroup.FormalGroupHom.hasSum_applyPoint [UniformSpace R] [DiscreteUniformity R]
+    {F G : FormalGroup R} (φ : FormalGroupHom F G) (x : F.Point S) :
+    HasSum (fun d : (Unit →₀ ℕ) =>
+        MvPowerSeries.coeff d φ.toPowerSeries • (d.prod fun _ e => x.val ^ e))
+      (φ.applyPoint x).val := by
+  obtain rfl := DiscreteUniformity.eq_bot (X := R)
+  letI : UniformSpace R := ⊥
+  haveI : ContinuousSMul R S := DiscreteTopology.instContinuousSMul R S
+  exact MvPowerSeries.hasSum_aeval (F.hasEval_point_single x) φ.toPowerSeries
+
+open scoped MvPowerSeries.WithPiTopology in
 /-- The value of `φ.applyPoint x` is the evaluation `eval₂` of `φ`'s series at `x` (over the
 discrete coefficient ring `R`). The topological analogue of `add_eq_eval₂`. -/
 lemma _root_.FormalGroup.FormalGroupHom.applyPoint_val_eq_eval₂ [UniformSpace R]

@@ -44,12 +44,6 @@ theorem card_torsion {m : ℕ} (hm : m ≤ n) :
   obtain ⟨e⟩ := theorem2_torsion_iso f L hm
   rw [Nat.card_congr e.toEquiv, ← maximalIdeal_pow_eq_span π m, card_quotient_pow]
 
-theorem finite_torsion {m : ℕ} (hm : m ≤ n) : Finite (torsion f L m) := by
-  have h := card_torsion f L hm
-  have hq : 0 < Fintype.card 𝓀[K] ^ m :=
-    pow_pos (by have := Fintype.one_lt_card (α := 𝓀[K]); omega) m
-  exact Nat.finite_of_card_ne_zero (by omega)
-
 /-- The **primitive** points of level `m+1`: in `Λ_{f,m+1}` but not in `Λ_{f,m}`. -/
 def primitiveTorsion (m : ℕ) : Set (Point f L) :=
   (torsion f L (m + 1) : Set (Point f L)) \ (torsion f L m : Set (Point f L))
@@ -61,7 +55,7 @@ theorem ncard_primitiveTorsion {m : ℕ} (hm : m + 1 ≤ n) :
   have hsub : (torsion f L m : Set (Point f L)) ⊆ (torsion f L (m + 1) : Set (Point f L)) :=
     torsion_mono f L (Nat.le_succ m)
   have hfin : (torsion f L m : Set (Point f L)).Finite :=
-    Set.finite_coe_iff.mp (finite_torsion f L (le_trans (Nat.le_succ m) hm))
+    Set.finite_coe_iff.mp (finite_torsion π L f m)
   have hcard : ∀ k, k ≤ n → (torsion f L k : Set (Point f L)).ncard = Fintype.card 𝓀[K] ^ k := by
     intro k hk
     rw [← Nat.card_coe_set_eq]
