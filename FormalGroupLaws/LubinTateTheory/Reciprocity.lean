@@ -1778,7 +1778,7 @@ variable {π : (valuation K).Uniformizer} (f : 𝓕 π)
   (T : Type*) [Field T] [Algebra K T] (frob : T ≃ₐ[K] T)
   (L : Type*) [Field L] [Algebra K L] [ValuativeRel L] [UniformSpace L] [IsUniformAddGroup L]
     [IsNonarchimedeanLocalField L] [ValuativeExtension K L] [FiniteDimensional K L]
-    [IsLubinTateField f L]
+  (n : ℕ) [IsLubinTateField f L n]
 
 /-- The image of an integer unit `u ∈ U = A^×` in `k^× = Kˣ`. -/
 def unitToUnitsK (u : (𝒪[K])ˣ) : Kˣ := Units.map (algebraMap 𝒪[K] K).toMonoidHom u
@@ -1833,22 +1833,32 @@ structure ReciprocityData where
 than assumed: `u` acts as the automorphism corresponding to `u⁻¹`. The inversion is what makes
 relation (15) come out as `λ^{r(u)} = [u⁻¹]_f(λ)`. -/
 def unitActionOf : (𝒪[K])ˣ →* (L ≃ₐ[K] L) :=
-  (galoisUnitEquiv f L).symm.toMonoidHom.comp invMonoidHom
+  (galoisUnitEquiv f L n).symm.toMonoidHom.comp
+    ((Units.map (Ideal.Quotient.mk (Ideal.span {(π : 𝒪[K]) ^ n})).toMonoidHom).comp invMonoidHom)
 
 /-- Relation (15) for the constructed action: it is `GaloisUnitEquiv.smul_torsion` (Theorem 2(d))
 evaluated at `e⁻¹ u⁻¹`. -/
 theorem unitActionOf_torsion (u : (𝒪[K])ˣ)
     (x : Point f L) (hx : x ∈ torsionAll f L) :
-    pointGaloisSMul f L (unitActionOf f L u) x = ((u⁻¹ : (𝒪[K])ˣ) : 𝒪[K]) • x := by
-  have h := galoisUnit_spec f L ((galoisUnitEquiv f L).symm u⁻¹) x hx
-  rwa [show galoisUnit f L ((galoisUnitEquiv f L).symm u⁻¹) = u⁻¹ from
-    (galoisUnitEquiv f L).apply_symm_apply u⁻¹] at h
+    pointGaloisSMul f L (unitActionOf f L n u) x = ((u⁻¹ : (𝒪[K])ˣ) : 𝒪[K]) • x := by
+  set v : (𝒪[K] ⧸ Ideal.span {(π : 𝒪[K]) ^ n})ˣ :=
+    Units.map (Ideal.Quotient.mk (Ideal.span {(π : 𝒪[K]) ^ n})).toMonoidHom u⁻¹ with hv
+  set σ : L ≃ₐ[K] L := (galoisUnitEquiv f L n).symm v with hσ
+  have hgal : galoisUnit f L n σ = v := (galoisUnitEquiv f L n).apply_symm_apply v
+  have hdvd : (π : 𝒪[K]) ^ n ∣ galoisScalar f L n σ - ((u⁻¹ : (𝒪[K])ˣ) : 𝒪[K]) := by
+    have h2 := congrArg Units.val hgal
+    rw [galoisUnit_val] at h2
+    rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq]
+    exact h2
+  have hzero := smul_eq_zero_of_dvd f L n hdvd hx
+  rw [sub_smul, sub_eq_zero] at hzero
+  rw [show unitActionOf f L n u = σ from rfl, galoisScalar_smul f L n σ hx, hzero]
 
 /-- **The reciprocity map `r_π`.** Writing `a ∈ k^×` as `u · π^m` with `u ∈ U` and `m ∈ ℤ`,
 `r_π(a)` acts on `L_π` as the Theorem 2(e) automorphism attached to `u`, and on `T` as `σ^m`.
 It is a homomorphism because `unitPart` and `ord` are. -/
 def reciprocityMap (d : ReciprocityData π) : Kˣ →* (L ≃ₐ[K] L) × (T ≃ₐ[K] T) :=
-  ((unitActionOf f L).comp d.unitPart).prod
+  ((unitActionOf f L n).comp d.unitPart).prod
     (MonoidHom.comp
       { toFun := fun m => frob ^ (Multiplicative.toAdd m)
         map_one' := zpow_zero frob
@@ -1856,25 +1866,26 @@ def reciprocityMap (d : ReciprocityData π) : Kˣ →* (L ≃ₐ[K] L) × (T ≃
 
 @[simp]
 theorem reciprocityMap_apply (d : ReciprocityData π) (a : Kˣ) :
-    reciprocityMap f T frob L d a
-      = (unitActionOf f L (d.unitPart a), frob ^ (Multiplicative.toAdd (d.ord a))) := rfl
+    reciprocityMap f T frob L n d a
+      = (unitActionOf f L n (d.unitPart a), frob ^ (Multiplicative.toAdd (d.ord a))) := rfl
 
 /-- **Prerequisite of Theorem 3.** The explicitly constructed `reciprocityMap` satisfies the
 defining relations (b) and (a)/(15) of a reciprocity map: on `π` the unit part is trivial and the
 valuation is `1`, giving `(1, σ)`; on a unit `u` the valuation is `0`, giving `(unitAction u, 1)`,
 and `unitAction u` acts on `Λ_f` as `[u⁻¹]_f` by construction. -/
 theorem isReciprocityMap_reciprocityMap (d : ReciprocityData π) :
-    IsReciprocityMap f T frob L (reciprocityMap f T frob L d) where
+    IsReciprocityMap f T frob L (reciprocityMap f T frob L n d) where
   map_uniformizer :=
     Prod.ext (by simp [d.unitPart_uniformizer]) (by simp [d.ord_uniformizer])
   map_unit_on_T u := by simp [d.ord_unit u]
   map_unit_on_torsion u x hx := by
-    simpa [d.unitPart_unit u] using unitActionOf_torsion f L u x hx
+    simpa [d.unitPart_unit u] using unitActionOf_torsion f L n u x hx
 
+include n in
 /-- **Existence of `r_π`**, from the explicit construction. -/
 theorem exists_reciprocityMap (d : ReciprocityData π) :
     ∃ r : Kˣ →* (L ≃ₐ[K] L) × (T ≃ₐ[K] T), IsReciprocityMap f T frob L r :=
-  ⟨reciprocityMap f T frob L d, isReciprocityMap_reciprocityMap f T frob L d⟩
+  ⟨reciprocityMap f T frob L n d, isReciprocityMap_reciprocityMap f T frob L n d⟩
 
 /-- **Equation (14).** For `a = u·πᵐ ∈ k^×` (`u ∈ U`), the reciprocity map acts on `T` as the
 `m`-th power of Frobenius: `r_π(a) = σᵐ` on `T`. -/
@@ -1903,6 +1914,7 @@ theorem reciprocity_eqn15 {r : Kˣ →* (L ≃ₐ[K] L) × (T ≃ₐ[K] T)}
 compositum `G(L_π T/k) = (L ≃ₐ[K] L) × (T ≃ₐ[K] T)`, as: any two reciprocity maps coincide. Field
 independence (`L_π T = L_ω T`) is encoded by the shared codomain. -/
 
+include n in
 /-- **Theorem 3.** The reciprocity homomorphism `r_π` does not depend on the choice of prime `π`:
 any two maps satisfying the reciprocity relations are equal.
 
@@ -1925,7 +1937,7 @@ theorem theorem3_independent_of_pi (d : ReciprocityData π)
   -- on a unit `u ∈ U`: the two agree on `T` (both trivial) and on `L` (both act as `[u⁻¹]_f`)
   have hunit : ∀ u : (𝒪[K])ˣ, r₁ (unitToUnitsK u) = r₂ (unitToUnitsK u) := fun u =>
     Prod.ext
-      (eq_of_pointGaloisSMul_eq f L fun x hx => by
+      (eq_of_pointGaloisSMul_eq (n := n) f L fun x hx => by
         rw [h₁.map_unit_on_torsion u x hx, h₂.map_unit_on_torsion u x hx])
       (by rw [h₁.map_unit_on_T u, h₂.map_unit_on_T u])
   -- a general `a ∈ k^×` is `u · π^m`, and both maps send `π` to `(1, σ)`

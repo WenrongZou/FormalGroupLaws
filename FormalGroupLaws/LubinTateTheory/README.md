@@ -27,8 +27,31 @@ Formalization of Lubin–Tate, *Formal Complex Multiplication in Local Fields*
   (`section Extension`): `instHasExtensionValuation` (giving `Algebra 𝒪[K] 𝒪[L]`), `Point f L`,
   the `𝒪[K]`-scalar action `pointSMul` and the **`Module 𝒪[K] (Point f L)`** instance
   (eqns 12 + 13) — fully proved.
-* `Theorem2.lean` — the Galois action `pointGaloisSMul` (fully constructed, see below), the torsion
-  submodules, and the **statements** of Theorem 2 (a)–(f) (`theorem2_*`, `sorry` proofs).
+* `StandardSeries.lean` — the polynomial `f(X) = πX + X^q`, a concrete member of `𝓕 π`
+  (`standardSeries`), hence `Nonempty (𝓕 π)`.
+* `GaloisAction.lean` — `Gal(L/K)` acting on `𝒪[L]` (`galoisIntegerEquiv`) and on `M_f(L)`
+  (`pointGaloisSMul`), its continuity (`continuous_algEquiv`) and its `𝒪[K]`-**linearity**
+  (`pointGaloisSMul_smul`) — all sorry-free.
+* `Torsion.lean` — `torsion`/`torsionAll` (`Λ_{f,m}`, `Λ_f`), the class `IsLubinTateField f L n`
+  (`L = K_{π,n} = K(Λ_{f,n})`, torsion exactly to level `n`), and faithfulness of the Galois action
+  (`eq_of_pointGaloisSMul_eq`).
+* `Eisenstein.lean` — the polynomial iterates `f^{(n)}` of `f = πX + X^q`, the factor
+  `g_n = f^{(n)}^{q-1} + π`, its Eisenstein property and irreducibility over `𝒪[K]` and `K`; plus
+  `[π^n]_f = f^{(n)}` as power series. Sorry-free.
+* `TorsionRoots.lean` — `Λ_{f,n}` = root set of `f^{(n)}`; a primitive point has minimal polynomial
+  `g_{n-1}`, hence `[K(λ):K] = (q-1)q^{n-1} ≤ [L:K]`. Sorry-free.
+* `Counting.lean` / `TorsionCount.lean` — `|𝒪[K]/𝓂^n| = q^n`, `|Λ_{f,m}| = q^m`, and `(q-1)q^m`
+  primitive points of level `m+1`. Sorry-free (the latter relative to 2(b)).
+* `TorsionStructure.lean` — **Theorem 2(a)** (`theorem2_divisible`, `sorry`), **2(b)**
+  (`theorem2_torsion_iso`, `sorry`, for the levels `m ≤ n`) and **2(c)** in its finite-level form
+  `Λ_f = Λ_{f,n} ≅ 𝒪[K]/π^n`, proved from (b), with the generator `torsionGenTop`.
+* `GaloisUnit.lean` — **Theorem 2(d)**, fully proved from 2(b): the unit is *constructed*
+  (`galoisScalar` → `galoisUnit`, landing in `(𝒪[K]/π^n)ˣ = U_K/U_K^{(n)}`) with `eq_galoisUnit`,
+  `theorem2_galois_isScalar` as corollaries; and **2(e)** (`galoisUnit_one/_mul/_injective` proved, `galoisUnit_surjective` derived
+  from `exists_algEquiv_smul_torsion`, `sorry`; `galoisUnitHom`, `galoisUnitEquiv`).
+* `PiIsNorm.lean` — **Theorem 2(f)** (`piNormWitness`, `norm_piNormWitness`,
+  `theorem2_pi_isNorm`), proved from an assumed power basis.
+* `Theorem2.lean` — assembly module: re-exports the six files above, no declarations of its own.
 * `Reciprocity.lean` — §2 of the paper: **Lemma 2** (`lemma2`), the reciprocity map `r_π`
   (`IsReciprocityMap`, `exists_reciprocityMap`, `reciprocity_eqn14/15`) and **Theorem 3**
   (`theorem3_independent_of_pi`). All statements, `sorry` proofs. `T` (max unramified ext),

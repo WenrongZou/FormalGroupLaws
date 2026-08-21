@@ -3,6 +3,7 @@ import VersoManual
 import VersoBlueprint
 
 import FormalGroupLaws.LubinTateTheory.ConstructiveLem
+import FormalGroupLaws.LubinTateTheory.StandardSeries
 
 open Verso.Genre
 open Verso.Genre.Manual

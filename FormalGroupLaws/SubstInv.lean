@@ -300,26 +300,23 @@ theorem subst_inv_eq : subst (subst_inv f h hc) f = X := by
 
 
 
+@[simp]
+theorem constantCoeff_subst_inv : constantCoeff (subst_inv f h hc) = 0 := by
+  simp [subst_inv, invFun_aux]
+
+theorem isUnit_coeff_one_subst_inv : IsUnit (coeff 1 (subst_inv f h hc)) := by
+  simp [subst_inv, invFun_aux]
+
+theorem hasSubst_subst_inv : HasSubst (subst_inv f h hc) :=
+  HasSubst.of_constantCoeff_zero' (constantCoeff_subst_inv f h hc)
+
+/-- The existence half, as a corollary of the construction `subst_inv`. -/
 theorem subst_inv_aux
     (h : IsUnit (coeff 1 f)) (hc : constantCoeff f = 0) :
     ∃ (g : PowerSeries R), subst g f = X
-    ∧ constantCoeff g = 0 ∧ IsUnit (coeff 1 g) := by
-  let g : PowerSeries R := mk (fun n => (invFun_aux f h hc n).1)
-  use g
-  have substDomain_g : HasSubst g := by
-    apply HasSubst.of_constantCoeff_zero
-    have zero_coeff : (constantCoeff) g = 0 := by
-      simp [g, invFun_aux]
-    unfold constantCoeff at zero_coeff
-    simp [zero_coeff]
-  constructor
-  · apply eq_of_forall_trunc'_eq
-    intro n
-    rw [trunc'_of_subst, trunc'_of_invFun_aux, subst_inv_aux₁]
-    simp [g, invFun_aux]
-  constructor
-  · simp [g, invFun_aux]
-  simp [g, invFun_aux]
+    ∧ constantCoeff g = 0 ∧ IsUnit (coeff 1 g) :=
+  ⟨subst_inv f h hc, subst_inv_eq f h hc, constantCoeff_subst_inv f h hc,
+    isUnit_coeff_one_subst_inv f h hc⟩
 
 theorem exist_subst_inv_aux {g : PowerSeries R}
     (hg₃ : IsUnit (coeff 1 g)) (hg₂ : constantCoeff g = 0) :
@@ -349,73 +346,72 @@ theorem exist_subst_inv_aux {g : PowerSeries R}
   exact hg₁'
 
 
+/-- `subst_inv f` is also a **right** inverse: `f ∘ f⁻¹ = X`. -/
+theorem subst_subst_inv_eq : subst f (subst_inv f h hc) = X :=
+  exist_subst_inv_aux f (isUnit_coeff_one_subst_inv f h hc) (constantCoeff_subst_inv f h hc)
+    (subst_inv_eq f h hc)
+
+theorem subst_comp_subst_inv : subst f ∘ subst (subst_inv f h hc) = id :=
+  (subst_comp_eq_id_iff f (HasSubst.of_constantCoeff_zero' hc)
+    (hasSubst_subst_inv f h hc)).mpr (subst_subst_inv_eq f h hc)
+
+theorem subst_inv_comp_subst : subst (subst_inv f h hc) ∘ subst f = id :=
+  (subst_comp_eq_id_iff _ (hasSubst_subst_inv f h hc)
+    (HasSubst.of_constantCoeff_zero' hc)).mpr (subst_inv_eq f h hc)
+
 /-- For every power series `f ∈ A⟦X⟧` with zero constant coefficient,
   and if `f(X) = u * X + ⋯` where `u ∈ Aˣ`, then there is `g ∈ A ⟦X⟧`,
-  such that `f ∘ g = id` and `g ∘ f = id`. -/
+  such that `f ∘ g = id` and `g ∘ f = id`. Existence half, as a corollary of the construction
+  `subst_inv`. -/
 theorem exist_subst_inv
     (h : IsUnit (coeff 1 f)) (hc : constantCoeff f = 0) :
     ∃ (g : PowerSeries R), (subst f ∘ subst g = id ∧ subst g ∘ subst f = id
-    ∧ constantCoeff g = 0) := by
-  obtain ⟨g, hg₁, hg₂, hg₃⟩ := subst_inv_aux f h hc
-  refine ⟨g, ?_, (subst_comp_eq_id_iff _ (HasSubst.of_constantCoeff_zero hg₂)
-    (HasSubst.of_constantCoeff_zero hc)).mpr hg₁, hg₂⟩
-  refine (subst_comp_eq_id_iff f ?_ ?_).mpr ?_
-  · exact HasSubst.of_constantCoeff_zero' hc
-  · exact HasSubst.of_constantCoeff_zero' hg₂
-  · exact exist_subst_inv_aux f hg₃ hg₂ hg₁
+    ∧ constantCoeff g = 0) :=
+  ⟨subst_inv f h hc, subst_comp_subst_inv f h hc, subst_inv_comp_subst f h hc,
+    constantCoeff_subst_inv f h hc⟩
 
 
+/-- **Uniqueness**: anything behaving like a compositional inverse of `f` *is* `subst_inv f`. -/
+theorem eq_subst_inv {g : PowerSeries R} (hg₂ : subst g ∘ subst f = id)
+    (hg₃ : constantCoeff g = 0) : g = subst_inv f h hc := by
+  have eq_aux : subst g ∘ subst f ∘ subst (subst_inv f h hc)
+      = id ∘ subst (subst_inv f h hc) (R := R) := by
+    rw [← hg₂, Function.comp_assoc]
+  rw [subst_comp_subst_inv f h hc] at eq_aux
+  simp at eq_aux
+  have eq_aux' : subst g PowerSeries.X (R := R)
+      = subst (subst_inv f h hc) PowerSeries.X (R := R) := by
+    rw [eq_aux]
+  rwa [subst_X (HasSubst.of_constantCoeff_zero' hg₃),
+    subst_X (HasSubst.of_constantCoeff_zero' (constantCoeff_subst_inv f h hc))] at eq_aux'
+
+/-- The `∃!` form, as a corollary of the construction and of `eq_subst_inv`. -/
 theorem exist_unique_subst_inv_aux
     (h : IsUnit (coeff 1 f)) (hc : constantCoeff f = 0) :
     ∃! (g : PowerSeries R), subst f ∘ subst g = id ∧ subst g ∘ subst f = id
-    ∧ constantCoeff g = 0 := by
-  refine existsUnique_of_exists_of_unique ?_ ?_
-  · obtain ⟨g, h₁, h₂, h₃⟩ := exist_subst_inv _ h hc
-    exact ⟨g, h₁, h₂, h₃⟩
-  · intro g₁ g₂ hg₁ hg₂
-    obtain ⟨hg₁, hg₁', hg₁''⟩ := hg₁
-    have eq_aux : subst g₁ ∘ subst f ∘ subst g₂ = id ∘ subst g₂ (R := R) := by
-      rw [←hg₁', Function.comp_assoc]
-    rw [hg₂.1] at eq_aux
-    simp at eq_aux
-    have eq_aux' : subst g₁ PowerSeries.X (R := R) = subst g₂ PowerSeries.X (R := R) := by
-      rw [eq_aux]
-    rw [subst_X (HasSubst.of_constantCoeff_zero' hg₂.2.2), subst_X
-      (HasSubst.of_constantCoeff_zero' hg₁'')] at eq_aux'
-    exact eq_aux'
+    ∧ constantCoeff g = 0 :=
+  ⟨subst_inv f h hc, ⟨subst_comp_subst_inv f h hc, subst_inv_comp_subst f h hc,
+      constantCoeff_subst_inv f h hc⟩,
+    fun _ hg => eq_subst_inv f h hc hg.2.1 hg.2.2⟩
 
+/-- The one-sided `∃!` forms, again as corollaries of the construction. -/
 theorem exist_unique_subst_inv_left (h : IsUnit (coeff 1 f)) (hc : constantCoeff f = 0) :
     ∃! (g : PowerSeries R), subst f ∘ subst g = id ∧ constantCoeff g = 0 := by
-  obtain ⟨g, h₁, h₂⟩ := exist_unique_subst_inv_aux _ h hc
-  use g
-  simp
-  constructor
-  · exact ⟨h₁.1, h₁.2.2⟩
-  · intro y h_subst h_const
-    have aux : subst g ∘ subst f ∘ subst y = subst g (R := R) := by
-      simp [h_subst]
-    have aux' : subst y = subst g (R := R) := by
-      simp [←Function.comp_assoc, h₁.2.1] at aux
-      exact aux
-    rw [←subst_X (a := y) (R := R) (HasSubst.of_constantCoeff_zero' h_const),
-      ←subst_X (a := g) (R := R) (HasSubst.of_constantCoeff_zero' h₁.2.2), aux']
-
+  refine ⟨subst_inv f h hc, ⟨subst_comp_subst_inv f h hc, constantCoeff_subst_inv f h hc⟩, ?_⟩
+  rintro y ⟨h_subst, h_const⟩
+  have aux : subst (subst_inv f h hc) ∘ subst f ∘ subst y = subst (subst_inv f h hc) (R := R) := by
+    simp [h_subst]
+  have aux' : subst y = subst (subst_inv f h hc) (R := R) := by
+    simp [← Function.comp_assoc, subst_inv_comp_subst f h hc] at aux
+    exact aux
+  rw [← subst_X (a := y) (R := R) (HasSubst.of_constantCoeff_zero' h_const),
+    ← subst_X (a := subst_inv f h hc) (R := R)
+      (HasSubst.of_constantCoeff_zero' (constantCoeff_subst_inv f h hc)), aux']
 
 theorem exist_unique_subst_inv_right (h : IsUnit (coeff 1 f)) (hc : constantCoeff f = 0) :
-    ∃! (g : PowerSeries R), subst g ∘ subst f = id ∧ constantCoeff g = 0 := by
-  obtain ⟨g, h₁, h₂⟩ := exist_unique_subst_inv_aux _ h hc
-  use g
-  simp
-  constructor
-  · exact ⟨h₁.2.1, h₁.2.2⟩
-  · intro y h_subst h_const
-    have aux : subst y ∘ subst f ∘ subst g = subst g (R := R) := by
-      simp [←Function.comp_assoc, h_subst]
-    have aux' : subst y = subst g (R := R) := by
-      simp [h₁.1] at aux
-      exact aux
-    rw [←subst_X (a := y) (R := R) (HasSubst.of_constantCoeff_zero' h_const),
-      ←subst_X (a := g) (R := R) (HasSubst.of_constantCoeff_zero' h₁.2.2), aux']
+    ∃! (g : PowerSeries R), subst g ∘ subst f = id ∧ constantCoeff g = 0 :=
+  ⟨subst_inv f h hc, ⟨subst_inv_comp_subst f h hc, constantCoeff_subst_inv f h hc⟩,
+    fun _ hy => eq_subst_inv f h hc hy.1 hy.2⟩
 
 
 end

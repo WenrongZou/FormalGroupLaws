@@ -417,6 +417,28 @@ lemma _root_.FormalGroup.FormalGroupHom.applyPoint_add [UniformSpace R] [Discret
             funext _
             simp [MvPowerSeries.eval₂_X]
 
+open scoped MvPowerSeries.WithPiTopology in
+/-- **A continuous `R`-algebra endomorphism `ε` of `S` commutes with `applyPoint`.**
+`φ.applyPoint x` is an infinite sum (`aeval`) of the coefficients of `φ` — which lie in `R` and are
+therefore fixed by `ε` — evaluated at `x`; continuity of `ε` is what lets it pass through that sum
+(`MvPowerSeries.comp_aeval`). Stated with the image point `y` given by the hypothesis
+`y.val = ε x.val`, so that no `Point`-valued transport of `ε` is needed. -/
+lemma _root_.FormalGroup.FormalGroupHom.applyPoint_map {F G : FormalGroup R}
+    (φ : FormalGroupHom F G) (ε : S →ₐ[R] S) (hε : Continuous ε) (x y : F.Point S)
+    (hy : y.val = ε x.val) : (φ.applyPoint y).val = ε ((φ.applyPoint x).val) := by
+  letI : UniformSpace R := ⊥
+  haveI : ContinuousSMul R S := DiscreteTopology.instContinuousSMul R S
+  have hx : MvPowerSeries.HasEval (fun _ : Unit ↦ x.val) := F.hasEval_point_single x
+  have key : ε (MvPowerSeries.aeval hx φ.toPowerSeries)
+      = MvPowerSeries.aeval (hx.map hε) φ.toPowerSeries :=
+    DFunLike.congr_fun (MvPowerSeries.comp_aeval hx hε) φ.toPowerSeries
+  obtain ⟨yv, hyv⟩ := y
+  simp only at hy
+  subst hy
+  show MvPowerSeries.aeval (F.hasEval_point_single ⟨ε x.val, hyv⟩) φ.toPowerSeries
+    = ε (MvPowerSeries.aeval (F.hasEval_point_single x) φ.toPowerSeries)
+  rw [key]
+
 /-- A formal group homomorphism sends `0` to `0`; consequence of `applyPoint_add` and the group
 structure. -/
 lemma _root_.FormalGroup.FormalGroupHom.applyPoint_zero [UniformSpace R] [DiscreteUniformity R]

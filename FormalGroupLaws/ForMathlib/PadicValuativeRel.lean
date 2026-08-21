@@ -56,9 +56,10 @@ instance : IsValuativeTopology ℚ_[p] := by
   rw [Metric.mem_nhds_iff, key]
   constructor
   · -- A metric ball `‖·‖ < ε` contains a valuation ball `‖·‖ < ‖p ^ n‖` for large `n`.
-    rintro ⟨ε, hε, hball⟩
+    intro ⟨ε, hε, hball⟩
     have hp1 : (p : ℝ)⁻¹ < 1 := by
-      rw [inv_lt_one₀ (by exact_mod_cast hpp.pos)]; exact_mod_cast hpp.one_lt
+      rw [inv_lt_one₀ (mod_cast hpp.pos)]
+      exact_mod_cast hpp.one_lt
     obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one hε hp1
     set a : ℚ_[p] := (p : ℚ_[p]) ^ n with ha
     have ha0 : a ≠ 0 :=

@@ -87,6 +87,30 @@ $`A`-module automorphisms, because $`F_f` and every $`[a]_f` have coefficients i
 $`A \subseteq k`, which $`\sigma` fixes.
 :::
 
+:::lemma_ "galois_continuous" (parent := "points") (lean := "FormalGroup.LubinTate.valuation_algEquiv_le, FormalGroup.LubinTate.continuous_algEquiv, FormalGroup.LubinTate.continuous_galoisInteger") (uses := "galois_preserves_integers")
+Every $`\sigma \in \mathrm{Gal}(L/k)` is continuous: it preserves the valuative relation
+$`v(x) \le v(y) \iff v(\sigma x) \le v(\sigma y)`, so it permutes the valuation balls.
+:::
+
+:::proof "galois_continuous"
+For $`y \neq 0`, $`v(x) \le v(y)` says $`x/y \in \mathcal{O}_L`, hence
+$`\sigma(x/y) = \sigma x/\sigma y \in \mathcal{O}_L`
+({bpref "galois_preserves_integers"}[]); applying this to $`\sigma^{-1}` gives the converse and
+the strict form. Given a target ball of radius $`\gamma`, write $`\gamma = v(s)` and take the
+source ball of radius $`v(\sigma^{-1}s)`.
+:::
+
+:::lemma_ "galois_linear" (parent := "points") (lean := "FormalGroup.LubinTate.pointGaloisSMul_smul, FormalGroup.FormalGroupHom.applyPoint_map, FormalGroup.LubinTate.pointGaloisSMul_mul") (uses := "galois_action, galois_continuous, module")
+The Galois action is $`A`-linear: $`\sigma([a]_f(x)) = [a]_f(\sigma x)`, and
+$`(\sigma\tau)\cdot x = \sigma\cdot(\tau\cdot x)`.
+:::
+
+:::proof "galois_linear" (uses := "galois_continuous")
+$`[a]_f(x)` is the sum of a power series whose coefficients lie in $`A`, so they are fixed by
+$`\sigma`; the sum may be moved through $`\sigma` because $`\sigma` is continuous on
+$`\mathcal{O}_L` ({bpref "galois_continuous"}[]).
+:::
+
 :::definition "torsion" (parent := "points") (lean := "FormalGroup.LubinTate.torsion, FormalGroup.LubinTate.torsionAll") (uses := "module")
 $`\Lambda_{f,m} = \ker([\pi^m]_f) \subseteq M_f(L)` is the $`\pi^m`-torsion submodule, and
 $`\Lambda_f = \bigcup_m \Lambda_{f,m}` is the full $`\pi`-power torsion.

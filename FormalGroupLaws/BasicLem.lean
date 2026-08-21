@@ -183,52 +183,78 @@ lemma isIso_iff_aux {A : Type*} [CommRing A] {G₁ G₂ : FormalGroup A}
     (isIso_iff_substDomain_aux hb3), eq_aux]
 
 
-theorem isIso_of_isUnit_coeff_one {G₁ G₂ : FormalGroup R} (α : FormalGroupHom G₁ G₂)
+/-- The **inverse series** of a formal group homomorphism `α : G₁ → G₂` whose linear coefficient
+is a unit is again a homomorphism, `G₂ → G₁`: this is the `hom` axiom for
+`PowerSeries.subst_inv`. -/
+theorem hom_subst_inv {G₁ G₂ : FormalGroup R} (α : FormalGroupHom G₁ G₂)
     (h : IsUnit (PowerSeries.coeff 1 α.toPowerSeries)) :
-    ∃ (α₁ : FormalGroupIso G₁ G₂), α₁.toHom = α := by
-  obtain ⟨g, hg1, hg2, hg3⟩ := PowerSeries.exist_subst_inv α.toPowerSeries h α.zero_constantCoeff
+    PowerSeries.subst G₂.toPowerSeries
+        (PowerSeries.subst_inv α.toPowerSeries h α.zero_constantCoeff)
+      = subst ((PowerSeries.subst_inv α.toPowerSeries h α.zero_constantCoeff).toMvPowerSeries ·)
+          G₁.toPowerSeries := by
+  set g := PowerSeries.subst_inv α.toPowerSeries h α.zero_constantCoeff with hgdef
+  have hg1 : PowerSeries.subst α.toPowerSeries ∘ PowerSeries.subst g = id :=
+    PowerSeries.subst_comp_subst_inv _ h α.zero_constantCoeff
+  have hg2 : PowerSeries.subst g ∘ PowerSeries.subst α.toPowerSeries = id :=
+    PowerSeries.subst_inv_comp_subst _ h α.zero_constantCoeff
+  have hg3 : PowerSeries.constantCoeff g = 0 :=
+    PowerSeries.constantCoeff_subst_inv _ h α.zero_constantCoeff
   have has_subst₁ : PowerSeries.HasSubst g := PowerSeries.HasSubst.of_constantCoeff_zero' hg3
   have has_subst₂ : PowerSeries.HasSubst α.toPowerSeries := PowerSeries.HasSubst.of_constantCoeff_zero' α.zero_constantCoeff
-  have hom_aux : PowerSeries.subst G₂.toPowerSeries g = subst (g.toMvPowerSeries · ) G₁.toPowerSeries := by
-    have eq_aux : G₂.toPowerSeries =
-        MvPowerSeries.subst (PowerSeries.toMvPowerSeries ·  (PowerSeries.subst g α.toPowerSeries)) G₂.toPowerSeries := by
-        rw [(PowerSeries.subst_comp_eq_id_iff g (PowerSeries.HasSubst.of_constantCoeff_zero' hg3)
-          (PowerSeries.HasSubst.of_constantCoeff_zero' α.zero_constantCoeff)).mp hg2]
-        nth_rw 1 [subst_self G₂.toPowerSeries]
-        apply subst_congr
-        funext s
-        fin_cases s
-        <;> simpa [PowerSeries.toMvPowerSeries_apply] using
-            (PowerSeries.subst_X (PowerSeries.HasSubst.X _)).symm
-    have eq_aux' : G₂.toPowerSeries
-      = PowerSeries.subst (subst (g.toMvPowerSeries · ) G₁.toPowerSeries) α.toPowerSeries := by
-      rw [eq_aux]
-      obtain h' := α.hom
-      refine (isIso_iff_aux α hg3)
-    rw [eq_aux']
-    -- maybe need to change f here to satisfies some property that f ∈ PowerSeries.SubstDomain
-    have subst_aux : ∀ (f : MvPowerSeries (Fin 2) R), PowerSeries.HasSubst f →
-      PowerSeries.subst (PowerSeries.subst f α.toPowerSeries) g = f := by
-      intro f hf
-      rw [subst_assoc g α.toPowerSeries f has_subst₂ hf, (PowerSeries.subst_comp_eq_id_iff α.toPowerSeries has_subst₂ has_subst₁).mp hg1, PowerSeries.subst_X hf]
-    refine (subst_aux (MvPowerSeries.subst (g.toMvPowerSeries · ) G₁.toPowerSeries) ?_)
-    -- need to prove SubstDomain namely, `PowerSeries.SubstDomain (subst (sub_hom₂ g) G₁.toPowerSeries)`
-    -- make this to be a lemma
-    exact (substDomain_aux hg3 G₁ )
+  have eq_aux : G₂.toPowerSeries =
+    MvPowerSeries.subst (PowerSeries.toMvPowerSeries ·  (PowerSeries.subst g α.toPowerSeries)) G₂.toPowerSeries := by
+    rw [(PowerSeries.subst_comp_eq_id_iff g (PowerSeries.HasSubst.of_constantCoeff_zero' hg3)
+      (PowerSeries.HasSubst.of_constantCoeff_zero' α.zero_constantCoeff)).mp hg2]
+    nth_rw 1 [subst_self G₂.toPowerSeries]
+    apply subst_congr
+    funext s
+    fin_cases s
+    <;> simpa [PowerSeries.toMvPowerSeries_apply] using
+      (PowerSeries.subst_X (PowerSeries.HasSubst.X _)).symm
+  have eq_aux' : G₂.toPowerSeries
+    = PowerSeries.subst (subst (g.toMvPowerSeries · ) G₁.toPowerSeries) α.toPowerSeries := by
+    rw [eq_aux]
+    obtain h' := α.hom
+    refine (isIso_iff_aux α hg3)
+  rw [eq_aux']
+  -- maybe need to change f here to satisfies some property that f ∈ PowerSeries.SubstDomain
+  have subst_aux : ∀ (f : MvPowerSeries (Fin 2) R), PowerSeries.HasSubst f →
+    PowerSeries.subst (PowerSeries.subst f α.toPowerSeries) g = f := by
+    intro f hf
+    rw [subst_assoc g α.toPowerSeries f has_subst₂ hf, (PowerSeries.subst_comp_eq_id_iff α.toPowerSeries has_subst₂ has_subst₁).mp hg1, PowerSeries.subst_X hf]
+  refine (subst_aux (MvPowerSeries.subst (g.toMvPowerSeries · ) G₁.toPowerSeries) ?_)
+  -- need to prove SubstDomain namely, `PowerSeries.SubstDomain (subst (sub_hom₂ g) G₁.toPowerSeries)`
+  -- make this to be a lemma
+  exact (substDomain_aux hg3 G₁ )
 
-  let β : FormalGroupIso G₁ G₂ :=
-  {
-    toHom := α
-    invHom :=
-      { toPowerSeries := g
-        zero_constantCoeff := hg3
-        hom := hom_aux }
-    left_inv := hg2
 
-    right_inv := hg1
-  }
-  use β
+/-- **The inverse homomorphism** `G₂ → G₁` of `α`, built from `PowerSeries.subst_inv`. -/
+def FormalGroup.FormalGroupHom.inverse {G₁ G₂ : FormalGroup R} (α : FormalGroupHom G₁ G₂)
+    (h : IsUnit (PowerSeries.coeff 1 α.toPowerSeries)) : FormalGroupHom G₂ G₁ where
+  toPowerSeries := PowerSeries.subst_inv α.toPowerSeries h α.zero_constantCoeff
+  zero_constantCoeff := PowerSeries.constantCoeff_subst_inv _ h α.zero_constantCoeff
+  hom := hom_subst_inv α h
 
+/-- **The isomorphism determined by `α`**, when its linear coefficient is a unit: `α` together
+with its inverse series. Named rather than left inside the existential
+`isIso_of_isUnit_coeff_one`. -/
+def FormalGroup.FormalGroupHom.toIso {G₁ G₂ : FormalGroup R} (α : FormalGroupHom G₁ G₂)
+    (h : IsUnit (PowerSeries.coeff 1 α.toPowerSeries)) : FormalGroupIso G₁ G₂ where
+  toHom := α
+  invHom := α.inverse h
+  left_inv := PowerSeries.subst_inv_comp_subst _ h α.zero_constantCoeff
+  right_inv := PowerSeries.subst_comp_subst_inv _ h α.zero_constantCoeff
+
+@[simp]
+theorem FormalGroup.FormalGroupHom.toIso_toHom {G₁ G₂ : FormalGroup R} (α : FormalGroupHom G₁ G₂)
+    (h : IsUnit (PowerSeries.coeff 1 α.toPowerSeries)) : (α.toIso h).toHom = α := rfl
+
+/-- A formal group homomorphism whose linear coefficient is a unit is an isomorphism — the
+existential form, a corollary of the construction `FormalGroupHom.toIso`. -/
+theorem isIso_of_isUnit_coeff_one {G₁ G₂ : FormalGroup R} (α : FormalGroupHom G₁ G₂)
+    (h : IsUnit (PowerSeries.coeff 1 α.toPowerSeries)) :
+    ∃ (α₁ : FormalGroupIso G₁ G₂), α₁.toHom = α :=
+  ⟨α.toIso h, rfl⟩
 
 
 theorem isUnit_coeff_one_of_isIso {G₁ G₂ : FormalGroup R} (α : FormalGroupIso G₁ G₂) :
@@ -326,6 +352,13 @@ theorem isUnit_coeff_one_of_isIso {G₁ G₂ : FormalGroup R} (α : FormalGroupI
 
 variable (f : PowerSeries R) (h : IsUnit (PowerSeries.coeff 1 f)) (hc : PowerSeries.constantCoeff f = 0)
 
-def subst_invFun : PowerSeries R := choose (PowerSeries.exist_subst_inv f h hc)
+/-- Kept for compatibility: the compositional inverse of `f`. It is now *the* constructed series
+`PowerSeries.subst_inv`, not a `choose` of the existence statement. -/
+abbrev subst_invFun : PowerSeries R := PowerSeries.subst_inv f h hc
 
-def subst_invSpec := choose_spec (PowerSeries.exist_subst_inv f h hc)
+theorem subst_invSpec :
+    PowerSeries.subst f ∘ PowerSeries.subst (subst_invFun f h hc) = id
+      ∧ PowerSeries.subst (subst_invFun f h hc) ∘ PowerSeries.subst f = id
+      ∧ PowerSeries.constantCoeff (subst_invFun f h hc) = 0 :=
+  ⟨PowerSeries.subst_comp_subst_inv f h hc, PowerSeries.subst_inv_comp_subst f h hc,
+    PowerSeries.constantCoeff_subst_inv f h hc⟩
