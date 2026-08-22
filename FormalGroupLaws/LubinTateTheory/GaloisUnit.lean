@@ -2,41 +2,48 @@ module
 
 public import FormalGroupLaws.LubinTateTheory.TorsionStructure
 public import Mathlib.RingTheory.Filtration
+public import FormalGroupLaws.LubinTateTheory.GaloisAction
+public import FormalGroupLaws.LubinTateTheory.TorsionRoots
+public import FormalGroupLaws.LubinTateTheory.Torsion
+public import FormalGroupLaws.LubinTateTheory.Basic
+public import Mathlib.RingTheory.Norm.Basic
 
 /-!
-# Theorem 2(d)(e): the Galois group acts by units, `Gal(K_{π,n}/K) ≅ U_K/U_K^{(n)}`
+# Theorem 2(d)(e)(f): the reciprocity isomorphism, and `π` as a norm
 
-Following the construct-then-verify pattern of `ConstructiveLem.lean`: the unit of 2(d) is
-**built** (`galoisCoeff` → `galoisScalar` → `galoisUnit`) rather than taken from an existential,
-its defining property is proved (`galoisUnit_spec`), and uniqueness follows from faithfulness
-(`eq_galoisUnit`, via `eq_of_smul_torsion_eq`). `exists_galoisUnit` and the `∃!` form
-`theorem2_galois_isScalar` are corollaries of the construction.
+**2(d)** Each `σ ∈ Gal(L/K)` acts on `Λ_f = A∙λ` by a scalar read off from the generator
+(`galoisScalar`), well defined **modulo `π^n`** and no better; so the unit it defines lives in
+`(𝒪[K]/π^n)ˣ = U_K/U_K^{(n)}` (`galoisUnit`). Existence and uniqueness are both proved.
 
-The input the construction rests on is Theorem 2(b) (`theorem2_torsion_iso`, still assumed),
-through the compatible generators `torsionGen`.
+**2(e)** `galoisUnitEquiv : Gal(K_{π,n}/K) ≃* (𝒪[K]/π^n)ˣ`. Injectivity is faithfulness of the
+action on `Λ_f`; surjectivity is the reference's Theorem 2.2.7, proved here in full:
 
-The target group is `(𝒪[K] ⧸ π^n)ˣ`, not `(𝒪[K])ˣ`: over the Lubin–Tate field of level `n` the
-scalar by which `σ` acts on `Λ_f = Λ_{f,n}` is well defined only modulo `π^n`, and `Gal(L/K)` is
-finite while `(𝒪[K])ˣ` is not. This is the reference's `G_{π,n} ≅ U_K/U_K^{(n)}`.
+* `L = K(λ)` for a primitive `λ` (`adjoin_val_eq_top`) — every torsion coordinate is a convergent
+  series in `λ`, and finite-dimensional subspaces are closed;
+* `[u]_f(λ)` is another primitive point, hence another root of the same Eisenstein minimal
+  polynomial, so `λ ↦ [u]_f(λ)` extends to an automorphism (`autOfRoot`) which then acts as `u` on
+  all of `Λ_f` (`exists_algEquiv_smul_torsion_std`);
+* a general `f : 𝓕 π` reduces to the standard series by the transfer `[1]_{f,g}`, which also
+  carries `IsLubinTateField` across (`isLubinTateField_transfer`).
 
-Theorem 2(e) is phrased as properties of that map rather than as the bare existence of some
-isomorphism — an unqualified `Nonempty (…)` gives no way to know that the isomorphism obtained is
-the reciprocity one:
-
-* `galoisUnit_one`, `galoisUnit_mul` — proved; the latter from the `𝒪[K]`-linearity of the Galois
-  action (`pointGaloisSMul_smul`).
-* `galoisUnit_injective` — proved from `IsLubinTateField`.
-* the surjectivity half is completed in `FormalGroupLaws.LubinTateTheory.Transfer` (via the
-  Eisenstein realisation for the standard series and the `[1]_{f,g}` transfer).
+**2(f)** `theorem2_pi_isNorm` : `N_{L/K}(-α) = π` for a primitive `α`, given that its minimal
+polynomial is the Eisenstein polynomial with constant term `π`.
 -/
 
 @[expose] public section
 
 noncomputable section
 
-open ValuativeRel MvPowerSeries Classical Finsupp
+open ValuativeRel
+
+set_option linter.unusedSectionVars false
+set_option linter.style.haveILetI false
+set_option warn.classDefReducibility false
 
 namespace FormalGroup.LubinTate
+
+section Unit
+
 
 section
 
@@ -235,5 +242,380 @@ series is `FormalGroupLaws.LubinTateTheory.EisensteinRealisation`, and the trans
 end Extension
 
 end
+end Unit
+
+section Adjoin
+
+open MvPowerSeries IntermediateField
+
+
+set_option linter.unusedSectionVars false
+set_option linter.style.haveILetI false
+set_option warn.classDefReducibility false
+
+variable {K : Type*} [Field K] [ValuativeRel K]
+  [UniformSpace K] [IsUniformAddGroup K] [IsNonarchimedeanLocalField K]
+
+variable {π : (valuation K).Uniformizer} (f : 𝓕 π)
+variable (L : Type*) [Field L] [Algebra K L] [ValuativeRel L] [UniformSpace L]
+  [IsUniformAddGroup L] [IsNonarchimedeanLocalField L] [ValuativeExtension K L]
+  [FiniteDimensional K L]
+
+/-- If `x` generates the torsion module `Λ_f`, its coordinate generates the field:
+`K⟮x⟯ = L`. Every torsion coordinate is `(c • x).val ∈ K⟮x⟯` (`smul_val_mem_adjoin`), and the
+torsion coordinates generate `L` by `IsLubinTateField`. -/
+theorem adjoin_val_eq_top {n : ℕ} [IsLubinTateField f L n] {x : Point f L}
+    (hgen : torsionAll f L = Submodule.span 𝒪[K] {x}) :
+    K⟮((x.val : 𝒪[L]) : L)⟯ = ⊤ := by
+  set y : L := ((x.val : 𝒪[L]) : L) with hy
+  have hsub : torsionCoords f L ⊆ (K⟮y⟯ : Set L) := by
+    rintro _ ⟨z, hz, rfl⟩
+    rw [hgen, Submodule.mem_span_singleton] at hz
+    obtain ⟨c, rfl⟩ := hz
+    exact smul_val_mem_adjoin f L c x
+  have htop := IsLubinTateField.adjoin_torsionCoords_eq_top (f := f) (L := L) (n := n)
+  refine IntermediateField.toSubalgebra_injective ?_
+  rw [IntermediateField.top_toSubalgebra]
+  refine le_antisymm le_top ?_
+  rw [← htop]
+  exact Algebra.adjoin_le hsub
+
+variable (n : ℕ) [IsLubinTateField f L (n + 1)]
+
+/-- A primitive point of level `n+1` has annihilator exactly `(π^{n+1})` — it is `c • λ` for a
+*unit* `c` (else it would already lie in level `n`). -/
+theorem smul_primitive_eq_zero_iff {x : Point f L}
+    (hx : x ∈ torsion f L (n + 1)) (hx' : x ∉ torsion f L n) (a : 𝒪[K]) :
+    a • x = 0 ↔ (π : 𝒪[K]) ^ (n + 1) ∣ a := by
+  obtain ⟨c, rfl⟩ := exists_smul_torsionGenTop f L (n + 1)
+    ((mem_torsionAll_iff_mem_torsion_level (n := n + 1)).mpr hx)
+  have hcunit : IsUnit c := by
+    by_contra hc
+    have hmem : c ∈ (𝓂[K] : Ideal 𝒪[K]) := (IsLocalRing.mem_maximalIdeal c).mpr hc
+    rw [maximalIdeal_eq_span π, Ideal.mem_span_singleton] at hmem
+    obtain ⟨t, rfl⟩ := hmem
+    apply hx'
+    rw [mem_torsion_iff, smul_smul]
+    exact (torsionGenTop_smul_eq_zero_iff f L (n + 1) _).mpr ⟨t, by ring⟩
+  rw [smul_smul, torsionGenTop_smul_eq_zero_iff f L (n + 1), hcunit.dvd_mul_right]
+
+/-- **A primitive point generates the whole torsion**: `Λ_f = A ∙ x`. -/
+theorem torsionAll_eq_span_of_primitive {x : Point f L}
+    (hx : x ∈ torsion f L (n + 1)) (hx' : x ∉ torsion f L n) :
+    torsionAll f L = Submodule.span 𝒪[K] {x} := by
+  obtain ⟨c, hc⟩ := exists_smul_torsionGenTop f L (n + 1)
+    ((mem_torsionAll_iff_mem_torsion_level (n := n + 1)).mpr hx)
+  have hcunit : IsUnit c := by
+    by_contra hcu
+    have hmem : c ∈ (𝓂[K] : Ideal 𝒪[K]) := (IsLocalRing.mem_maximalIdeal c).mpr hcu
+    rw [maximalIdeal_eq_span π, Ideal.mem_span_singleton] at hmem
+    obtain ⟨t, ht⟩ := hmem
+    apply hx'
+    rw [mem_torsion_iff, ← hc, ht, smul_smul]
+    exact (torsionGenTop_smul_eq_zero_iff f L (n + 1) _).mpr ⟨t, by ring⟩
+  rw [IsLubinTateField.torsionAll_eq (f := f) (L := L) (n := n + 1),
+    torsionGenTop_span f L (n + 1), ← hc]
+  exact (Submodule.span_singleton_smul_eq hcunit _).symm
+end Adjoin
+
+section Realisation
+
+open IntermediateField
+
+
+set_option linter.unusedSectionVars false
+
+variable {K : Type*} [Field K] [ValuativeRel K]
+  [UniformSpace K] [IsUniformAddGroup K] [IsNonarchimedeanLocalField K]
+
+section FieldTheory
+
+variable {K L : Type*} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L]
+
+/-- The automorphism of `L` sending a field generator `y` to another root `z` of its minimal
+polynomial. -/
+noncomputable def autOfRoot (y z : L) (htop : K⟮y⟯ = ⊤)
+    (hroot : Polynomial.aeval z (minpoly K y) = 0) : L ≃ₐ[K] L :=
+  let pb := IntermediateField.adjoin.powerBasis (IsIntegral.of_finite K y)
+  let lift : K⟮y⟯ →ₐ[K] L := pb.lift z (by
+    rwa [IntermediateField.adjoin.powerBasis_gen, IntermediateField.minpoly_gen])
+  let e : L ≃ₐ[K] K⟮y⟯ := ((IntermediateField.equivOfEq htop).trans
+    IntermediateField.topEquiv).symm
+  AlgEquiv.ofBijective (lift.comp e.toAlgHom) (AlgHom.bijective _)
+
+theorem autOfRoot_apply (y z : L) (htop : K⟮y⟯ = ⊤)
+    (hroot : Polynomial.aeval z (minpoly K y) = 0) :
+    autOfRoot y z htop hroot y = z := by
+  simp only [autOfRoot, AlgEquiv.coe_ofBijective, AlgHom.coe_comp, Function.comp_apply,
+    AlgEquiv.toAlgHom_eq_coe, AlgHom.coe_coe]
+  convert PowerBasis.lift_gen (IntermediateField.adjoin.powerBasis (IsIntegral.of_finite K y))
+    z ?_ using 2
+  · apply Subtype.ext
+    simp [IntermediateField.adjoin.powerBasis_gen]
+  · rwa [IntermediateField.adjoin.powerBasis_gen, IntermediateField.minpoly_gen]
+
+end FieldTheory
+
+variable (π : (valuation K).Uniformizer)
+
+/-- A unit modulo `π^{n+1}` is a unit of `𝒪[K]`. -/
+theorem isUnit_of_isUnit_mk {u : 𝒪[K]} {n : ℕ}
+    (hu : IsUnit (Ideal.Quotient.mk (Ideal.span {(π : 𝒪[K]) ^ (n + 1)}) u)) : IsUnit u := by
+  by_contra hcu
+  have hmem : u ∈ (𝓂[K] : Ideal 𝒪[K]) := (IsLocalRing.mem_maximalIdeal u).mpr hcu
+  rw [maximalIdeal_eq_span π, Ideal.mem_span_singleton] at hmem
+  obtain ⟨t, rfl⟩ := hmem
+  rw [map_mul] at hu
+  have hπu : IsUnit (Ideal.Quotient.mk (Ideal.span {(π : 𝒪[K]) ^ (n + 1)}) (π : 𝒪[K])) :=
+    isUnit_of_mul_isUnit_left hu
+  obtain ⟨v, hv⟩ := hπu.exists_right_inv
+  obtain ⟨w, rfl⟩ := Ideal.Quotient.mk_surjective v
+  rw [← map_mul, ← map_one (Ideal.Quotient.mk (Ideal.span {(π : 𝒪[K]) ^ (n + 1)})),
+    Ideal.Quotient.eq, Ideal.mem_span_singleton] at hv
+  obtain ⟨c, hc⟩ := hv
+  -- π * w - 1 = π^{n+1} c, so 1 = π * (w - π^n c): π is a unit, contradiction
+  refine π.2.not_isUnit (IsUnit.of_mul_eq_one (w - (π : 𝒪[K]) ^ n * c) ?_)
+  have h1 : (π : 𝒪[K]) * (w - (π : 𝒪[K]) ^ n * c)
+      = ((π : 𝒪[K]) * w - 1) - (π : 𝒪[K]) ^ (n + 1) * c + 1 := by ring
+  rw [h1, hc]
+  ring
+
+variable (L : Type*) [Field L] [Algebra K L] [ValuativeRel L] [UniformSpace L]
+  [IsUniformAddGroup L] [IsNonarchimedeanLocalField L] [ValuativeExtension K L]
+  [FiniteDimensional K L]
+
+/-- **The Eisenstein realisation theorem for the standard series** (the substantive content of the
+reference's Theorem 2.2.7): over `L = K_{π,n+1}`, every unit of `𝒪[K]/π^{n+1}` is realised on the
+torsion by a `K`-automorphism of `L`. -/
+theorem exists_algEquiv_smul_torsion_std (n : ℕ)
+    [IsLubinTateField (standardSeries π) L (n + 1)] (u : 𝒪[K])
+    (hu : IsUnit (Ideal.Quotient.mk (Ideal.span {(π : 𝒪[K]) ^ (n + 1)}) u)) :
+    ∃ σ : L ≃ₐ[K] L, ∀ x ∈ torsionAll (standardSeries π) L,
+      pointGaloisSMul (standardSeries π) L σ x = u • x := by
+  classical
+  set f := standardSeries π with hf
+  -- a primitive point of level n+1
+  obtain ⟨x, hxmem⟩ := exists_primitiveTorsion f L (n := n + 1) (m := n) (le_refl (n + 1))
+  obtain ⟨hx, hx'⟩ := hxmem
+  rw [SetLike.mem_coe] at hx
+  have hx'' : x ∉ torsion f L n := fun h => hx' (SetLike.mem_coe.mpr h)
+  -- u is a unit of 𝒪[K]
+  have huu : IsUnit u := isUnit_of_isUnit_mk π hu
+  -- μ = u • x is another primitive point
+  set μ : Point f L := u • x with hμdef
+  have hμ : μ ∈ torsion f L (n + 1) := Submodule.smul_mem _ _ hx
+  have hμ' : μ ∉ torsion f L n := by
+    intro hcon
+    rw [mem_torsion_iff, hμdef, smul_smul] at hcon
+    have hdvd := (smul_primitive_eq_zero_iff f L n hx hx'' _).mp hcon
+    obtain ⟨c, hc⟩ := hdvd
+    have hπ0 : ((π : 𝒪[K]) ^ n) ≠ 0 :=
+      pow_ne_zero _ (fun h => π.ne_zero (congrArg Subtype.val h))
+    have hcancel : u = (π : 𝒪[K]) * c := by
+      have h2 : (π : 𝒪[K]) ^ n * u = (π : 𝒪[K]) ^ n * ((π : 𝒪[K]) * c) := by
+        rw [hc]; ring
+      exact mul_left_cancel₀ hπ0 h2
+    have : ¬ IsUnit u := by
+      rw [hcancel]
+      intro hunit
+      exact π.2.not_isUnit (isUnit_of_mul_isUnit_left hunit)
+    exact this huu
+  -- x generates the torsion and its coordinate generates the field
+  have hgen : torsionAll f L = Submodule.span 𝒪[K] {x} :=
+    torsionAll_eq_span_of_primitive f L n hx hx''
+  have htop : K⟮((x.val : 𝒪[L]) : L)⟯ = ⊤ := adjoin_val_eq_top f L (n := n + 1) hgen
+  -- μ's coordinate is a root of x's minimal polynomial (both are g_n)
+  have hroot : Polynomial.aeval ((μ.val : 𝒪[L]) : L) (minpoly K ((x.val : 𝒪[L]) : L)) = 0 := by
+    rw [minpoly_eq_map_gPoly π L hx hx'']
+    exact aeval_map_gPoly_eq_zero π L hμ hμ'
+  -- the automorphism
+  set σ : L ≃ₐ[K] L := autOfRoot _ _ htop hroot with hσdef
+  have hσy : σ ((x.val : 𝒪[L]) : L) = ((μ.val : 𝒪[L]) : L) := autOfRoot_apply _ _ htop hroot
+  -- σ sends x to μ as points
+  have hσx : pointGaloisSMul f L σ x = μ := by
+    apply Subtype.ext
+    apply Subtype.ext
+    rw [coe_pointGaloisSMul]
+    exact hσy
+  exact ⟨σ, fun z hz =>
+    pointGaloisSMul_eq_smul_of_generator f L σ u hgen (hσx.trans hμdef) hz⟩
+end Realisation
+
+section Transfer
+
+open MvPowerSeries IntermediateField
+
+
+set_option linter.unusedSectionVars false
+set_option linter.style.haveILetI false
+
+variable {K : Type*} [Field K] [ValuativeRel K]
+  [UniformSpace K] [IsUniformAddGroup K] [IsNonarchimedeanLocalField K]
+variable {π : (valuation K).Uniformizer} (f g : 𝓕 π)
+variable (L : Type*) [Field L] [Algebra K L] [ValuativeRel L] [UniformSpace L]
+  [IsUniformAddGroup L] [IsNonarchimedeanLocalField L] [ValuativeExtension K L]
+  [FiniteDimensional K L]
+
+/-- **`IsLubinTateField` transfers between any two series in `𝓕 π`**: the level clause via the
+level-preserving bijection `transferPoint`, the generation clause because the transfer moves each
+torsion coordinate inside the field generated by its preimage's coordinate. -/
+theorem isLubinTateField_transfer (n : ℕ) [IsLubinTateField g L n] :
+    IsLubinTateField f L n := by
+  constructor
+  · -- generation: every g-coordinate lies in the field generated by the f-coordinates
+    have hcoords : torsionCoords g L ⊆
+        ((Algebra.adjoin K (torsionCoords f L) : Subalgebra K L) : Set L) := by
+      rintro _ ⟨x, hx, rfl⟩
+      -- x = T' (T x); its coordinate lies in K⟮(T x).val⟯
+      have hxval : ((x.val : 𝒪[L]) : L)
+          ∈ K⟮(((transferPoint f g L x).val : 𝒪[L]) : L)⟯ := by
+        have h1 := applyPoint_val_mem_adjoin (K := K) (L := L)
+          (φ := SMul g f 1) (x := transferPoint f g L x)
+        rwa [show (SMul g f 1).applyPoint (transferPoint f g L x) = x from
+          transferPoint_transferPoint g f L x] at h1
+      have hTmem : (((transferPoint f g L x).val : 𝒪[L]) : L) ∈ torsionCoords f L :=
+        ⟨transferPoint f g L x, transferPoint_mem_torsionAll f g L hx, rfl⟩
+      have hle : IntermediateField.toSubalgebra
+            (K⟮(((transferPoint f g L x).val : 𝒪[L]) : L)⟯ : IntermediateField K L)
+          ≤ Algebra.adjoin K (torsionCoords f L) := by
+        rw [IntermediateField.adjoin_simple_toSubalgebra_of_isAlgebraic
+          (IsAlgebraic.of_finite K _)]
+        exact Algebra.adjoin_mono (Set.singleton_subset_iff.mpr hTmem)
+      exact hle hxval
+    have hg := IsLubinTateField.adjoin_torsionCoords_eq_top (f := g) (L := L) (n := n)
+    refine le_antisymm le_top ?_
+    calc (⊤ : Subalgebra K L) = Algebra.adjoin K (torsionCoords g L) := hg.symm
+      _ ≤ Algebra.adjoin K (torsionCoords f L) := Algebra.adjoin_le hcoords
+  · -- level: torsionAll f = torsion f n via the bijection
+    refine le_antisymm (fun z hz => ?_) (fun z hz => Submodule.mem_iSup_of_mem n hz)
+    have hz' : (SMul g f 1).applyPoint z ∈ torsionAll g L :=
+      transferPoint_mem_torsionAll g f L hz
+    rw [IsLubinTateField.torsionAll_eq (f := g) (L := L) (n := n)] at hz'
+    have := transferPoint_mem_torsion f g L hz'
+    rwa [show transferPoint f g L ((SMul g f 1).applyPoint z) = z from
+      transferPoint_transferPoint f g L z] at this
+  · -- exactness: transfer the strict inclusion back along the bijection
+    intro m hm hcon
+    refine IsLubinTateField.torsion_lt (f := g) (L := L) (n := n) m hm ?_
+    refine le_antisymm (torsion_mono g L (le_of_lt hm)) (fun z hz => ?_)
+    have hz' : transferPoint f g L z ∈ torsion f L n :=
+      transferPoint_mem_torsion f g L hz
+    rw [← hcon] at hz'
+    have := transferPoint_mem_torsion g f L hz'
+    rwa [show transferPoint g f L (transferPoint f g L z) = z from
+      transferPoint_transferPoint g f L z] at this
+
+/-- **The realisation theorem for a general `f : 𝓕 π`** — the proof of
+`exists_algEquiv_smul_torsion`: transfer to the standard series via `[1]`, apply the Eisenstein
+realisation there, and transfer back. -/
+theorem exists_algEquiv_smul_torsion (n : ℕ) [IsLubinTateField f L n] (u : 𝒪[K])
+    (hu : IsUnit (Ideal.Quotient.mk (Ideal.span {(π : 𝒪[K]) ^ n}) u)) :
+    ∃ σ : L ≃ₐ[K] L, ∀ x ∈ torsionAll f L, pointGaloisSMul f L σ x = u • x := by
+  cases n with
+  | zero =>
+    refine ⟨1, fun x hx => ?_⟩
+    have hx0 : x = 0 := by
+      have h := (mem_torsionAll_iff_mem_torsion_level (n := 0)).mp hx
+      rw [torsion_zero] at h
+      simpa using h
+    subst hx0
+    rw [pointGaloisSMul_zero, point_smul_zero]
+  | succ m =>
+    haveI : IsLubinTateField (standardSeries π) L (m + 1) :=
+      isLubinTateField_transfer (standardSeries π) f L (m + 1)
+    obtain ⟨σ, hσ⟩ := exists_algEquiv_smul_torsion_std π L m u hu
+    refine ⟨σ, fun z hz => ?_⟩
+    set x : Point (standardSeries π) L := transferPoint (standardSeries π) f L z with hxdef
+    have hx : x ∈ torsionAll (standardSeries π) L :=
+      transferPoint_mem_torsionAll (standardSeries π) f L hz
+    have hzx : transferPoint f (standardSeries π) L x = z :=
+      transferPoint_transferPoint f (standardSeries π) L z
+    calc pointGaloisSMul f L σ z
+        = pointGaloisSMul f L σ (transferPoint f (standardSeries π) L x) := by rw [hzx]
+      _ = transferPoint f (standardSeries π) L (pointGaloisSMul (standardSeries π) L σ x) :=
+          (transferPoint_galois f (standardSeries π) L σ x).symm
+      _ = transferPoint f (standardSeries π) L (u • x) := by rw [hσ x hx]
+      _ = u • transferPoint f (standardSeries π) L x :=
+          transferPoint_smul f (standardSeries π) L u x
+      _ = u • z := by rw [hzx]
+
+variable (n : ℕ) [IsLubinTateField f L n]
+
+/-- **Theorem 2(e)**, surjectivity — *proved*, from `exists_algEquiv_smul_torsion` and the
+uniqueness half of 2(d). -/
+theorem galoisUnit_surjective : Function.Surjective (galoisUnit f L n) := by
+  intro v
+  obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (v : 𝒪[K] ⧸ Ideal.span {(π : 𝒪[K]) ^ n})
+  obtain ⟨σ, hσ⟩ := exists_algEquiv_smul_torsion f L n a (ha ▸ v.isUnit)
+  exact ⟨σ, Units.ext (by rw [← eq_galoisUnit f L n σ hσ, ha])⟩
+
+/-- **Theorem 2(e)**: `τ ↦ u_τ` is a bijection `Gal(K_{π,n}/K) ≅ (𝒪[K]/π^n)ˣ`. -/
+theorem galoisUnit_bijective : Function.Bijective (galoisUnit f L n) :=
+  ⟨galoisUnit_injective f L n, galoisUnit_surjective f L n⟩
+
+/-- **Theorem 2(e)**: the reciprocity isomorphism `Gal(K_{π,n}/K) ≅ U_K/U_K^{(n)}`. -/
+def galoisUnitEquiv : (L ≃ₐ[K] L) ≃* (𝒪[K] ⧸ Ideal.span {(π : 𝒪[K]) ^ n})ˣ :=
+  MulEquiv.ofBijective (galoisUnitHom f L n) (galoisUnit_bijective f L n)
+
+@[simp]
+theorem galoisUnitEquiv_apply (σ : L ≃ₐ[K] L) :
+    galoisUnitEquiv f L n σ = galoisUnit f L n σ := rfl
+end Transfer
+
+section Norm
+
+
+section
+
+variable {K : Type*} [Field K] [ValuativeRel K]
+  [UniformSpace K] [IsUniformAddGroup K] [IsNonarchimedeanLocalField K]
+
+variable {π : (valuation K).Uniformizer} (f : 𝓕 π)
+
+section Extension
+
+variable (L : Type*) [Field L] [Algebra K L] [ValuativeRel L] [UniformSpace L] [IsUniformAddGroup L]
+  [IsNonarchimedeanLocalField L] [ValuativeExtension K L] [FiniteDimensional K L]
+
+omit [ValuativeRel K] [UniformSpace K] [IsUniformAddGroup K] [IsNonarchimedeanLocalField K]
+  [ValuativeRel L] [UniformSpace L] [IsUniformAddGroup L] [IsNonarchimedeanLocalField L]
+  [ValuativeExtension K L] [FiniteDimensional K L] in
+/-- **The norm of `-α` is the constant coefficient of its minimal polynomial**, when `α` generates
+`L` over `K`. This is the closing step of Corollary 2.2.8: the two signs `(-1)^{[L:K]}` coming from
+`norm (-1)` and from `norm α = (-1)^{[L:K]} · minpoly(0)` cancel. -/
+theorem norm_neg_gen_eq_coeff_zero_minpoly (pb : PowerBasis K L) :
+    Algebra.norm K (-pb.gen) = (minpoly K pb.gen).coeff 0 := by
+  have hneg : (-pb.gen) = algebraMap K L (-1) * pb.gen := by simp
+  rw [hneg, map_mul, Algebra.norm_algebraMap, Algebra.PowerBasis.norm_gen_eq_coeff_zero_minpoly pb, pb.finrank,
+    ← mul_assoc, ← pow_add, ← two_mul, pow_mul]
+  norm_num
+
+/-- **The witness for Theorem 2(f)**: `-α`, for `α` a primitive element of `Λ_{f,n}`. -/
+def piNormWitness (pb : PowerBasis K L) : L := -pb.gen
+
+omit [IsUniformAddGroup K] [ValuativeRel L] [UniformSpace L] [IsUniformAddGroup L]
+  [IsNonarchimedeanLocalField L] [ValuativeExtension K L] [FiniteDimensional K L] in
+/-- **Theorem 2(f)**, verified for the explicit witness: if `α` generates `L` over `K` and its
+minimal polynomial has constant coefficient `π` — which is what primitivity in `Λ_{f,n}` gives,
+via the Eisenstein polynomial `f^{(n-1)}(X)^{q-1} + π` — then `N_{L/K}(-α) = π`. -/
+theorem norm_piNormWitness (pb : PowerBasis K L)
+    (hpb : (minpoly K pb.gen).coeff 0 = ((π : 𝒪[K]) : K)) :
+    Algebra.norm K (piNormWitness L pb) = ((π : 𝒪[K]) : K) := by
+  rw [piNormWitness, norm_neg_gen_eq_coeff_zero_minpoly, hpb]
+
+omit [IsUniformAddGroup K] [ValuativeRel L] [UniformSpace L] [IsUniformAddGroup L]
+  [IsNonarchimedeanLocalField L] [ValuativeExtension K L] [FiniteDimensional K L] in
+/-- **Theorem 2(f)**: `π` is a norm from `L_{π,n}/k`. -/
+theorem theorem2_pi_isNorm (pb : PowerBasis K L)
+    (hpb : (minpoly K pb.gen).coeff 0 = ((π : 𝒪[K]) : K)) :
+    ∃ y : L, Algebra.norm K y = ((π : 𝒪[K]) : K) :=
+  ⟨piNormWitness L pb, norm_piNormWitness L pb hpb⟩
+
+end Extension
+
+end
+end Norm
 
 end FormalGroup.LubinTate
+
+end

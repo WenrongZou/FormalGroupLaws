@@ -1,12 +1,9 @@
 module
 
-public import FormalGroupLaws.LubinTateTheory.StandardSeries
+public import FormalGroupLaws.LubinTateTheory.Eisenstein
 public import FormalGroupLaws.LubinTateTheory.GaloisAction
-public import FormalGroupLaws.LubinTateTheory.Torsion
 public import FormalGroupLaws.LubinTateTheory.TorsionStructure
 public import FormalGroupLaws.LubinTateTheory.GaloisUnit
-public import FormalGroupLaws.LubinTateTheory.Transfer
-public import FormalGroupLaws.LubinTateTheory.PiIsNorm
 
 /-!
 # Theorem 2 of Lubin–Tate 1965 over an extension `L / K`
@@ -19,15 +16,14 @@ The `𝒪[K]`-module structure `M_f(L) = F(𝓂[L])` (equations (12)(13)) is set
 
 | file | contents |
 | ---- | -------- |
-| `StandardSeries` | the polynomial `f(X) = πX + X^q`, a concrete member of `𝓕 π` |
-| `GaloisAction` | `Gal(L/K)` acting on `𝒪[L]` and on `M_f(L)`; continuity and `𝒪[K]`-linearity |
-| `Torsion` | `Λ_{f,m}`, `Λ_f`, the class `IsLubinTateField f L n`, faithfulness of the action |
-| `Counting` / `TorsionCount` | `|𝒪[K]/𝓂^n| = q^n`, `|Λ_{f,m}| = q^m`, `(q-1)q^m` primitive points |
-| `Eisenstein` / `TorsionRoots` | `f^{(n)}`, the Eisenstein factor `g_n`, its irreducibility, `[K(λ):K] = (q-1)q^n` |
-| `TorsionCard` / `TorsionIso` | `\|Λ_{f,m}\| ≤ q^m` (root bound), and **2(b)** `Λ_{f,m} ≅ A/π^m` for `m ≤ n` |
-| `TorsionStructure` | **2(a)** divisibility (the one remaining `sorry`), **2(c)** `Λ_f ≅ A/π^n` |
-| `GaloisUnit` | **2(d)** `σ` acts as a unit, **2(e)** `Gal(K_{π,n}/K) ≅ (A/π^n)ˣ = U_K/U_K^{(n)}` |
-| `PiIsNorm` | **2(f)** `π` is a norm from `L_{π,n}` |
+| `ConstructiveLem` | the series set `𝓕 π` and the constructive lemma |
+| `Basic` | **Theorem 1** (eqns 6–11), `Point f L`, and the `𝒪[K]`-module structure (12)(13) |
+| `Eisenstein` | the polynomial `f(X) = πX + X^q`, its iterates `f^{(n)}`, the Eisenstein factors |
+| `GaloisAction` | `Gal(L/K)` on `M_f(L)`: continuity, `𝒪[K]`-linearity, closedness of subspaces |
+| `Torsion` | `Λ_{f,m}`, the transfer `[1]_{f,g}`, the field `K_{π,n}`, the class `IsLubinTateField` |
+| `TorsionRoots` | torsion = roots of `f^{(m)}`; the counts `\|𝒪/𝓂^n\| = q^n` and `\|Λ_{f,m}\| ≤ q^m` |
+| `TorsionStructure` | **2(a)** divisibility, **2(b)** `Λ_{f,m} ≅ A/π^m`, **2(c)** `Λ_f ≅ A/π^n` |
+| `GaloisUnit` | **2(d)** `σ` acts as a unit, **2(e)** `Gal ≅ U_K/U_K^{(n)}`, **2(f)** `π` is a norm |
 
 Caveat on the domain: in the paper parts (a), (c), (e) live over the separable closure `k_s`
 (resp. `L_π = k(Λ_f)`); here they are phrased over the Lubin–Tate field of a **fixed level**,
@@ -39,10 +35,13 @@ inverse limit `G_π` needs the tower, which this development does not model.
 
 ## Remaining `sorry`s
 
-Only **`theorem2_divisible`** (part (a)) is still a `sorry`, and nothing else in the development
-uses it. Parts **(b), (c), (d), (e), (f) are proved outright** — `#print axioms` on
-`theorem2_torsion_iso`, `theorem2_torsionAll_iso`, `galoisUnitEquiv` and `theorem2_pi_isNorm`
-shows only `propext`, `Classical.choice`, `Quot.sound`.
+**None.** All of Theorem 2 is proved: `#print axioms` on `theorem2_torsion_iso`,
+`theorem2_torsionAll_iso`, `galoisUnitEquiv`, `theorem2_pi_isNorm`,
+`torsion_divisible_of_exact_level` shows only `propext`, `Classical.choice`, `Quot.sound`.
+
+Part (a) is stated in the two forms that are true over a finite `L` (see `Divisible.lean`): the
+literal `Function.Surjective (a • ·)` of the paper holds over the separable closure, not over a
+fixed finite extension.
 -/
 
 @[expose] public section

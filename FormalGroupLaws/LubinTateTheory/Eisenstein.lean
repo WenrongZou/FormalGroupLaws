@@ -1,39 +1,85 @@
 module
 
-public import FormalGroupLaws.LubinTateTheory.StandardSeries
+public import FormalGroupLaws.LubinTateTheory.Basic
 public import Mathlib.RingTheory.Polynomial.Eisenstein.Basic
 public import Mathlib.RingTheory.Polynomial.GaussLemma
 public import Mathlib.RingTheory.Valuation.Integral
 
 /-!
-# The Eisenstein polynomial of the Lubin–Tate tower
+# The standard Lubin–Tate series and its Eisenstein factors
 
-For the *polynomial* Lubin–Tate series `f(X) = πX + X^q` (`stdPoly`, the polynomial avatar of
-`standardSeries`), this file builds the iterates `f^{(n)}` (`iterPoly`) and factors them:
+The *polynomial* member `f(X) = πX + X^q` of `𝓕 π` (`standardSeries`, `stdPoly`), its iterates
+`f^{(n)}` (`iterPoly`), and the factorisation
 
 `f^{(n+1)}(X) = f^{(n)}(X) · g_n(X)`,  `g_n(X) = π + f^{(n)}(X)^{q-1}`  (`iterPoly_succ_eq_mul`)
 
-and proves that `g_n` is **Eisenstein at `𝓂[K]`**, hence irreducible over `𝒪[K]` and over `K`
-(`isEisensteinAt_gPoly`, `irreducible_gPoly`, `irreducible_map_gPoly`). Its degree is
-`(q-1)q^n` (`natDegree_gPoly`).
+whose second factor is **Eisenstein at `𝓂[K]`**, hence irreducible over `𝒪[K]` and over `K`
+(`isEisensteinAt_gPoly`, `irreducible_gPoly`, `irreducible_map_gPoly`), of degree `(q-1)q^n`.
 
-This is step 2–3 of the proof of Theorem 2(e) surjectivity (`exists_algEquiv_smul_torsion`): a
-primitive `π^{n+1}`-torsion point is a root of `g_n`, so it generates an extension of degree
-exactly `(q-1)q^n = |U_K/U_K^{(n+1)}|`, which is what forces `Gal(K_{π,n+1}/K) ≅ (𝒪[K]/π^{n+1})ˣ`
-to be *onto*.
-
-The arithmetic input is the mod-`𝓂[K]` reduction `f^{(n)} ≡ X^{q^n}` (`map_iterPoly`), which makes
-every non-leading coefficient of `g_n` divisible by `π`, together with `g_n(0) = π ∉ 𝓂[K]^2`
-(`coeff_zero_gPoly`, `uniformizer_notMem_sq`).
+A general `f : 𝓕 π` is only a power series, so `f^{(n)}/f^{(n-1)}` need not be a polynomial; the
+standard series is what makes the Eisenstein argument behind Theorem 2(e) possible. Its existence
+also shows `𝓕 π` is nonempty, so the theory is not vacuous. The bridge back to the power-series
+world is `smul_pow_uniformizer_eq_iterPoly` (`[π^n]_f = f^{(n)}`).
 -/
 
 @[expose] public section
 
-open ValuativeRel Polynomial
+noncomputable section
+
+open ValuativeRel
 
 set_option linter.unusedSectionVars false
 
 namespace FormalGroup.LubinTate
+
+section StandardSeries
+
+open MvPowerSeries Classical Finsupp
+
+
+section
+
+variable {K : Type*} [Field K] [ValuativeRel K]
+  [UniformSpace K] [IsUniformAddGroup K] [IsNonarchimedeanLocalField K]
+
+variable {π : (valuation K).Uniformizer}
+
+variable (π) in
+/-- The **standard Lubin–Tate series** `f(X) = πX + X^q`, the concrete *polynomial* member of
+`𝓕 π` used throughout the reference — it is what makes `f^{(n)}(X)/f^{(n-1)}(X)` a polynomial, and
+hence the Eisenstein argument of Theorem 2.2.7 possible. A general `f : 𝓕 π` is only a power
+series. Its existence also shows `𝓕 π` is nonempty, so the theory is not vacuous. -/
+def standardSeries : 𝓕 π where
+  toPowerSeries := PowerSeries.C π.val * PowerSeries.X + PowerSeries.X ^ (Fintype.card 𝓀[K])
+  trunc_two := by
+    have hq : 2 ≤ Fintype.card 𝓀[K] := Fintype.one_lt_card
+    ext n
+    rw [PowerSeries.coeff_trunc]
+    by_cases hn : n < 2
+    · rw [if_pos hn, map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow,
+        if_neg (by omega), _root_.add_zero, Polynomial.coeff_C_mul, Polynomial.coeff_X]
+      rcases n with _ | _ | n
+      · simp
+      · simp
+      · omega
+    · rw [if_neg hn, Polynomial.coeff_C_mul, Polynomial.coeff_X, if_neg (by omega), mul_zero]
+  mod_pi := by
+    rw [SModEq.sub_mem]
+    have hsub : PowerSeries.C π.val * PowerSeries.X + PowerSeries.X ^ (Fintype.card 𝓀[K])
+        - PowerSeries.X ^ (Fintype.card 𝓀[K]) = PowerSeries.C π.val * PowerSeries.X := by ring
+    rw [hsub]
+    exact Ideal.mul_mem_right _ _
+      (Ideal.mem_map_of_mem _ π.valuation_gt_one.not_isUnit)
+
+instance : Nonempty (𝓕 π) := ⟨standardSeries π⟩
+
+end
+end StandardSeries
+
+section Eisenstein
+
+open Polynomial
+
 
 variable {K : Type*} [Field K] [ValuativeRel K]
   [UniformSpace K] [IsUniformAddGroup K] [IsNonarchimedeanLocalField K]
@@ -244,5 +290,8 @@ theorem smul_pow_uniformizer_eq_iterPoly (n : ℕ) :
     exact hstep.symm
 
 end
+end Eisenstein
 
 end FormalGroup.LubinTate
+
+end

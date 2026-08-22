@@ -3,6 +3,7 @@ import VersoManual
 import VersoBlueprint
 
 import FormalGroupLaws.LubinTateTheory.Theorem2
+import FormalGroupLaws.LubinTateTheory.TorsionStructure
 
 open Verso.Genre
 open Verso.Genre.Manual
@@ -42,15 +43,27 @@ They agree on a set generating $`L` over $`k` ({bpref "lubin_tate_field"}[]), he
 everywhere.
 :::
 
-:::theorem "thm2_divisible" (parent := "theorem2") (lean := "FormalGroup.LubinTate.theorem2_divisible") (uses := "module")
-*Theorem 2(a).* $`M_f(k_s)` is a divisible $`A`-module: for $`a \in A`, $`a \neq 0`, the map
-$`x \mapsto a \cdot x` is surjective.
+:::theorem "thm2_divisible" (parent := "theorem2") (lean := "FormalGroup.LubinTate.torsion_divisible_of_exact_level, FormalGroup.LubinTate.valuation_lt_one_of_stdEq, FormalGroup.LubinTate.derivative_ne_zero_of_valuation_lt_one") (uses := "module, torsion")
+*Theorem 2(a).* $`M_f(k_s)` is a divisible $`A`-module. **Proved** in the two forms that hold over
+a fixed finite $`L`: divisibility on the torsion, and the paper's root analysis. Over such an $`L`
+the literal surjectivity of $`a\cdot(-)` is *false* — already for $`L=k`, $`a=\pi`, $`y=\pi` the
+equation $`x^q+\pi x=\pi` forces $`v(x)^q=v(\pi)`, and $`v(\pi)^{1/q}` is not in the value
+group of $`k`.
 :::
 
-:::proof "thm2_divisible" (uses := "smul_pi")
-Write $`a = u\pi^m` with $`u` a unit; $`[u]_f` is invertible, so it suffices to treat
-$`a = \pi`, where $`[\pi]_f = f` ({bpref "smul_pi"}[]) and $`f(X) - x_0` has a root in
-$`\mathfrak{m}_{k_s}` for every $`x_0 \in \mathfrak{m}_{k_s}` by Hensel/Newton-polygon reasoning.
+:::proof "thm2_divisible" (uses := "standard_series, torsion")
+Following Lubin–Tate. By the isomorphisms $`[1]_{f,g}` we may take $`f(T)=T^q+\pi T`.
+
+*All zeros lie in $`M(\bar k)`*: if $`|x|\ge 1` then $`|x^q|=|x|^q\ge|x|>|\pi||x|=|\pi x|`, so
+$`|x^q+\pi x|=|x|^q\ge 1>|y|`, contradicting $`x^q+\pi x=y`.
+
+*They are distinct*: $`q=p^s` lies in $`\mathfrak{m}_k`, so $`\pi\mid q`, and for $`|x|<1`
+$`|qx^{q-1}|\le|\pi||x|^{q-1}<|\pi|`, whence $`|f'(x)|=|\pi|\ne 0`. So the roots are simple and
+generate a *separable* extension.
+
+*On the torsion*: a point $`\lambda` of exact level $`m+k` generates $`\Lambda_{f,m+k}`, and
+$`\pi^k\lambda` generates $`\Lambda_{f,m}`; so every $`y\in\Lambda_{f,m}` is
+$`y=c\pi^k\lambda=\pi^k(c\lambda)` with $`c\lambda\in\Lambda_{f,m+k}`.
 :::
 
 :::theorem "thm2_torsion_iso" (parent := "theorem2") (lean := "FormalGroup.LubinTate.theorem2_torsion_iso") (uses := "torsion, lubin_tate_field")
