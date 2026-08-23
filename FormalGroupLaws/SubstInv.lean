@@ -12,7 +12,6 @@ open PowerSeries Finset
 
 variable {R : Type*} [CommRing R] (f : PowerSeries R) (h : IsUnit (coeff 1 f)) (hc : constantCoeff f = 0)
 
-
 theorem subst_comp_eq_id_iff {g : PowerSeries R} (hf : HasSubst f)
     (hg : HasSubst g) : subst f ∘ subst g = id ↔
     subst f g = X := by
